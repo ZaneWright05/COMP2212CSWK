@@ -1,0 +1,19 @@
+CSWK submission 1 ideas
+q1
+Load (A.csv); -- load into some internal storage to remove need for vars and cek
+Load (B.csv);
+cartProduct; -- perform product of all loaded files store in an output register?
+ouput; -- use haskell sort to display whatever is in output resgister? and remove white space
+
+Load (A.csv) as A; -- load would aim
+Load (B.csv) as B;
+cartProduct (A,B); -- this could use the sequence operator??
+ouput;
+
+possibly parse into something like this?
+output (cartProduct ((Load (A.csv)) (Load (B.csv))))
+
+output (x)
+x = cartProduct (y)
+y = (z1, ..., zn)
+zi = Load (file.csv)
