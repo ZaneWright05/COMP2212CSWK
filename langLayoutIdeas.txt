@@ -34,6 +34,10 @@ build cartesian product of given files
 OUTPUT X
 will sort and remove white space
 
+.
+will perform the !! indexing 
+check that its an int
+check that its less than max, which is stored in the pair found at the var name in the hash
 
 
 q2
