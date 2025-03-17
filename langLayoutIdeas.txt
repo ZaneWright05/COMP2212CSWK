@@ -17,3 +17,40 @@ output (x)
 x = cartProduct (y)
 y = (z1, ..., zn)
 zi = Load (file.csv)
+
+
+LOAD x AS y
+take the file given by path x and store in hash map with key y
+	value will be a pair build of [[String]] and an int
+	representation of file and its parity
+
+AS will ensure that the value is not already used, this will be an error
+
+CARTPROD(A,B,...) AS X
+build cartesian product of given files
+	are do the parities have to be the same?
+	store as list of lists 
+
+OUTPUT X
+will sort and remove white space
+
+
+
+q2
+LOAD A.csv AS A
+FOREACH(IF (A.1 equals A.2)
+THEN A.3, A.2) AS C
+OUTPUT C
+
+q3
+LOAD A.csv AS A
+FOREACH((IF NOT(A.2 equals "")
+THEN A.1, A.2) AS B
+OUTPUT B
+
+q4
+LOAD A.csv AS A
+FOREACH(A.1, "Foo", A.1) AS B
+OUTPUT B
+
+ 
