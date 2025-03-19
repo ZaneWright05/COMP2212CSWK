@@ -1,0 +1,49 @@
+type CSV = ([[String]], int)
+data PRED
+    = Equals String
+    | NotEquals String
+    | And Predicate Predicate
+    | Or Predicate Predicate
+    | Not Predicate
+    | Compare (String -> String -> Bool) - for joins?
+
+LOAD :: String -> CSV
+- load x, will covert the file into a pair, of a list of list of strings and an int that represents the arity
+
+
+UNION :: CSV -> CSV -> CSV
+- make sure that the arity is the same
+- append the second CSV to the bottom of the first
+
+DIFF :: CSV -> CSV -> CSV
+- make sure arity is the same
+- go though all files in first csv, if it exists in the second, don't include in output
+
+CARTPROD :: CSV -> CSV -> CSV
+- arity of output is the sum of both arities
+- go through all files in first, for all files in 2nd append to the end of the line
+
+PROJ :: [String] -> CSV -> CSV
+- string consists of $int and normal strings 
+	- if the $ appears is referring to a column, else place that string in the column
+- make sure all ints are < arity of csv
+- csv consists of the $int and any-other strings from input csv 
+
+SELECT :: PRED -> Int -> CSV -> CSV
+PRED is the condition
+Int is the column that 
+Perform list comprehension based on result of predicate with the value in the column
+
+EVALUATEPRED :: PRED -> STRING -> BOOL
+- predicate holds the value to be compared against
+- string is the value from the row
+- pattern match for each value of predicate
+- equals and not equals just use "==", "/="
+- for the logical ones use not, && and || then call on the expression the PRED is holding 
+
+INTERSECTION :: CSV -> CSV -> CSV
+INTERSECTION a b = DIFF a (DIFF a b)
+- perform diff twice
+
+JOIN :: Int -> Int -> CSV -> CSV -> CSV
+JOIN aCol bCol a b = select (aCol == bColl) CARTPROD(a b)

@@ -11,7 +11,7 @@ cartProduct (A,B); -- this could use the sequence operator??
 ouput;
 
 possibly parse into something like this?
-output (cartProduct ((Load (A.csv)) (Load (B.csv))))
+(cartProduct ((Load (A.csv)) (Load (B.csv))))
 
 output (x)
 x = cartProduct (y)
@@ -42,19 +42,28 @@ check that its less than max, which is stored in the pair found at the var name 
 
 q2
 LOAD A.csv AS A
-FOREACH(IF (A.1 equals A.2)
-THEN A.3, A.2) AS C
+FOREACH ( WHEN (A.1 equals A.2)
+	DO (A.3, A.2) ) AS C
 OUTPUT C
 
 q3
 LOAD A.csv AS A
-FOREACH((IF NOT(A.2 equals "")
-THEN A.1, A.2) AS B
+FOREACH ( WHEN (NOT(A.2 equals ""))
+	   DO (A.1, A.2) ) AS B
 OUTPUT B
 
 q4
 LOAD A.csv AS A
 FOREACH(A.1, "Foo", A.1) AS B
 OUTPUT B
+
+q4 
+LOAD A.csv AS A
+LOAD A.csv AS B
+FOREACH ( IF
+	  THEN
+	  ELSE
+	) AS C
+OUTPUT C
 
  
