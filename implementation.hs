@@ -68,9 +68,9 @@ proj cols csv = do -- need to check for arity ($x must be less than arity -1)
     where
         proj' :: [String] -> [String] -> [String]
         proj' [] _ = []
-        proj' (c:cs) line
-            | "$" `isPrefixOf` c = (line !! (read (drop 1 c) :: Int)) : proj' cs line
-            | otherwise = c : proj' cs line
+        proj' (x:xs) line
+            | "$" `isPrefixOf` x = (line !! (read (drop 1 x) :: Int)) : proj' xs line
+            | otherwise = x : proj' xs line
 
 select :: PRED -> CSV -> CSV
 select pred csv = do
@@ -88,6 +88,15 @@ evaluatePred (AND x y) z = evaluatePred x z && evaluatePred y z
 evaluatePred (OR x y) z = evaluatePred x z || evaluatePred y z
 evaluatePred (NOT x) y = not $ evaluatePred x y
 -- evaluatePred (Col x) row = x < length row
+
+
+-- join two csvs on the given columns (col1 from csv1, col2 from csv2)
+join :: Int -> Int -> CSV -> CSV -> CSV
+join col1 col2 csvA csvB = do
+    (a, aLen) <- csvA
+    (b, bLen) <- csvB
+    prod <- cartProd csvA csvB
+    select (EQCOL col1 (aLen + col2)) (return prod)
 
 intersect :: CSV -> CSV -> CSV
 intersect a b = diff a (diff a b)

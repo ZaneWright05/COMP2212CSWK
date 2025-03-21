@@ -8,7 +8,7 @@ in haskell: sortCSV(proj ["$2", "$0"] (select (EQCOL 0 1) (load "A.csv")))
 output: [["Aardvark","Aaron"],["Beagle","Brenda"]]
 
 Q3
-in haskell:  sortCSV(select (NEQ "" 1) (load "A.csv"))
+in haskell: sortCSV(select (NEQ "" 1) (load "A.csv"))
 output: [["Brenda","Beagle"],["Ciara","Caterpillar"],["Eric","Eagle"]]
 
 Q4
