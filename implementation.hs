@@ -95,11 +95,11 @@ intersect a b = diff a (diff a b)
 arityCheck :: Int -> Int -> Bool
 arityCheck a b = a == b
 
-sortCSV :: CSV -> CSV
+sortCSV :: CSV -> IO [[String]]
 sortCSV csv = do
     (lines, a) <- csv
     let sorted = sort (map (map trim) lines)
-    return (sorted, a)
+    return sorted
 
 trim :: String -> String
 trim = f . f

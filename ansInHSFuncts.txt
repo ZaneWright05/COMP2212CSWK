@@ -1,0 +1,16 @@
+Question answers in my haskell functions
+Q1
+in haskell: sortCSV(cartProd (load "A.csv") (load "B.csv"))  
+output: [["Aardvark","Aaron","Beagle","Brenda"]]
+
+Q2
+in haskell: sortCSV(proj ["$2", "$0"] (select (EQCOL 0 1) (load "A.csv"))) 
+output: [["Aardvark","Aaron"],["Beagle","Brenda"]]
+
+Q3
+in haskell:  sortCSV(select (NEQ "" 1) (load "A.csv"))
+output: [["Brenda","Beagle"],["Ciara","Caterpillar"],["Eric","Eagle"]]
+
+Q4
+in haskell: sortCSV(proj ["$0", "foo", "$0"] (load "A.csv"))
+output: [["","foo",""],["Brenda","foo","Brenda"],["Eric","foo","Eric"]]
