@@ -1,13 +1,16 @@
 import Data.List.Split (splitOn)
-import Data.List (isPrefixOf)
+import Data.List (isPrefixOf, sort)
 
 type CSV = IO ([[String]], Int)
 
-data PRED = EQ String
-          | NEQ String
+data PRED = EQL String Int
+          | NEQ String Int
           | AND PRED PRED
           | OR PRED PRED
           | NOT PRED
+          | Col Int
+          | EQCOL Int Int
+          | NEQCOL Int Int
         deriving (Show)
 
 load :: String -> CSV
@@ -19,7 +22,7 @@ load path = do
 splitIntoLists :: [String] -> [[String]]
 splitIntoLists [] = []
 splitIntoLists (x:xs) =
-    let z = splitOn "," x:
+    let z = splitOn "," x
         zs = splitIntoLists xs
     in z : zs
 
@@ -54,11 +57,11 @@ cartProd csv1 csv2 = do
     where
         cartProd' [] _ = []
         cartProd' ([""]:xs) ys = cartProd' xs ys -- skip empty rows
-        cartProd' xs ([""]:ys) = cartProd' xs ys -- skip empty rows, doesnt work! :()
+        cartProd' xs ([""]:ys) = cartProd' xs ys -- skip empty rows, doesnt work! :(
         cartProd' (x:xs) ys = map (x ++) ys ++ cartProd' xs ys
 
 proj :: [String] -> CSV -> CSV
-proj cols csv = do
+proj cols csv = do -- need to check for arity ($x must be less than arity -1)
     (lines, _) <- csv
     let projection = map (proj' cols) lines
     return (projection, length $ head projection)
@@ -69,5 +72,35 @@ proj cols csv = do
             | "$" `isPrefixOf` c = (line !! (read (drop 1 c) :: Int)) : proj' cs line
             | otherwise = c : proj' cs line
 
+select :: PRED -> CSV -> CSV
+select pred csv = do
+    (lines, a) <- csv
+    let selected = filter (evaluatePred pred) lines
+    return (selected, a)
+
+-- take predicate, value in the row, return true or false
+evaluatePred :: PRED -> [String] -> Bool
+evaluatePred (EQL x pos) row = x == row !! pos
+evaluatePred (NEQ x pos) row =  x /= row !! pos
+evaluatePred (EQCOL x y) row = row !! x == row !! y
+evaluatePred (NEQCOL x y) row = row !! x /= row !! y
+evaluatePred (AND x y) z = evaluatePred x z && evaluatePred y z
+evaluatePred (OR x y) z = evaluatePred x z || evaluatePred y z
+evaluatePred (NOT x) y = not $ evaluatePred x y
+-- evaluatePred (Col x) row = x < length row
+
+intersect :: CSV -> CSV -> CSV
+intersect a b = diff a (diff a b)
+
 arityCheck :: Int -> Int -> Bool
 arityCheck a b = a == b
+
+sortCSV :: CSV -> CSV
+sortCSV csv = do
+    (lines, a) <- csv
+    let sorted = sort (map (map trim) lines)
+    return (sorted, a)
+
+trim :: String -> String
+trim = f . f
+   where f = reverse . dropWhile (== ' ')
