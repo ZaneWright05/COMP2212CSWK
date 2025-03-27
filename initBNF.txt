@@ -1,0 +1,48 @@
+String ::= /"([^"]*)"/ -- any character but ", and must be surrounded by ""
+Int    ::= [0-9][0-9]* -- any natural number
+
+- in PRED Ints represent columns that the String, or other int it is being compared too
+- when they evaluate true that row will be included
+PRED   ::= EQL String Int
+       | NEQ String Int
+       | EQCOL Int Int
+       | NEQCOL Int Int
+       | AND (PRED) (PRED)
+       | OR (PRED) (PRED)
+       | NOT (PRED)
+       - extension
+       | CONTAINS String Int
+       | LENGTH (OPER) Int - use the oper to compare the length of val at Int
+       | STARTSWITH String Int
+       | ENDSWITH String Int
+
+
+- only used by the LENGTH predicate, an extension
+OPER   ::= > Int
+       | < Int
+       | == Int
+       | != Int
+       | && (OPER) (OPER)
+       | || (OPER) (OPER)
+       | !(OPER)
+
+
+PROTS  ::= VAL | VAL, PROTS
+
+VAL    ::= Int - a column to be projected -> evaluated to a string
+       | String - a constant to be projected
+       | CONCAT VAL VAL
+       | SUBSTR Int Int VAL - here Ints are not columns
+       | IF (PRED) THEN (VAL) ELSE (VAL)
+
+EXPR   ::= LOAD (String".csv") -- string that must end with .csv
+       | UNION (EXPR) (EXPR)
+       | DIFF (EXPR) (EXPR)
+       | CARTPROD (EXPR) (EXPR)
+       | PROJ [PROJECTIONS] (EXPR) - list of PROJECTIONS to apply to every row in the EXPR
+       | SELECT (PRED) (EXPR) - a predicate to apply to each row
+       - in manual we can list that these 3 are default implementations built out of the other operations
+       | JOIN Int Int (EXPR) (EXPR) - SELECT over a CARTPROD
+       | MERGE (EXPR) (EXPR) - PROJ over a JOIN
+       | INTERSECT (EXPR) (EXPR) - repeated application of DIFF 
+       | (EXPR)
