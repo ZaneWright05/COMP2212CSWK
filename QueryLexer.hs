@@ -6,7 +6,7 @@
 {-# LINE 1 "QueryLexer.x" #-}
 module QueryLexer where
 #include "ghcconfig.h"
-import qualified Data.Array 
+import qualified Data.Array
 #define ALEX_BASIC 1
 -- -----------------------------------------------------------------------------
 -- Alex wrapper code.
@@ -25713,7 +25713,7 @@ alexRightContext IBOX(sc) user__ _ _ input__ =
         -- the first match will do.
 #endif
 {-# LINE 64 "QueryLexer.x" #-}
--- 定义Token类型
+-- define Token types
 data Token = TLOAD | TUNION | TDIFF | TCARTPROD
            | TPROJ | TSELECT | TJOIN | TMERGE | TINTERSECT
            | TAS | TOUTPUT | TFOREACH | TWHEN | TDO
@@ -25730,11 +25730,11 @@ data Token = TLOAD | TUNION | TDIFF | TCARTPROD
            | TEOF
            deriving (Eq, Show)
 
--- 词法分析主函数
+-- Main lexer function, using alexScanTokens to generate tokens from input strings
 lexer :: String -> [Token]
 lexer = alexScanTokens
 
--- 测试函数
+-- Test funcitons
 testLexer :: String -> IO ()
 testLexer input = do
   putStrLn "Lexer output:"
