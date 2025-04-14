@@ -2,7 +2,7 @@ import Data.List.Split (splitOn)
 import Data.List (isPrefixOf, sort)
 import Data.List.Split.Internals (build)
 
-type CSV = IO ([[String]], Int)
+type CSV = ([[String]], Int)
 
 data PRED = EQL String Int
           | NEQ String Int
@@ -20,7 +20,7 @@ data PROJVAL = COL Int
         deriving (Show)
 
 
-load :: String -> CSV
+load :: String -> IO CSV
 load path = do
         fileContent <- readFile path
         let fileList = map (map trim) (splitIntoLists (lines fileContent))
@@ -34,22 +34,12 @@ splitIntoLists (x:xs) =
     in z : zs
 
 union :: CSV -> CSV -> CSV
-union csv1 csv2 = do
-    (a, aLen) <- csv1
-    (b, bLen) <- csv2
-    if arityCheck aLen bLen then
-        return (a ++ b, aLen)
-    else
-        error "The number of columns in the two CSVs are not equal"
+union (a, aLen) (b, bLen) | arityCheck aLen bLen = (a ++ b, aLen)
+                          | otherwise = error "The number of columns in the two CSVs are not equal"
 
 diff :: CSV -> CSV -> CSV
-diff csv1 csv2 = do
-    (a, aLen) <- csv1
-    (b, bLen) <- csv2
-    if arityCheck aLen bLen then
-        return (a `diff'` b, aLen)
-    else
-        error "The number of columns in the two CSVs are not equal"
+diff (a, aLen) (b, bLen) | arityCheck aLen bLen =  (a `diff'` b, aLen)
+                         | otherwise = error "The number of columns in the two CSVs are not equal"
     where
         diff' :: [[String]] -> [[String]] -> [[String]]
         diff' [] _ = []
@@ -57,10 +47,7 @@ diff csv1 csv2 = do
                         | otherwise = x : diff' xs ys
 
 cartProd :: CSV -> CSV -> CSV
-cartProd csv1 csv2 = do
-        (a, aLen) <- csv1
-        (b, bLen) <- csv2
-        return (cartProd' a b, aLen + bLen)
+cartProd (a, aLen)  (b, bLen) = (cartProd' a b, aLen + bLen)
     where
         cartProd' [] _ = []
         cartProd' ([""]:xs) ys = cartProd' xs ys -- skip empty rows
@@ -68,10 +55,8 @@ cartProd csv1 csv2 = do
         cartProd' (x:xs) ys = map (x ++) ys ++ cartProd' xs ys
 
 proj :: [PROJVAL] -> CSV -> CSV
-proj cols csv = do -- need to check for arity ($x must be less than arity -1)
-    (lines, _) <- csv
-    let projection = map (proj' cols) lines
-    return (projection, length cols)
+proj cols (lines, _) = -- need to check for arity ($x must be less than arity -1)
+    (map (proj' cols) lines, length cols)
     where
         proj' :: [PROJVAL] -> [String] -> [String]
         proj' [] _ = []
@@ -83,10 +68,9 @@ evaluateProjection (CONST x) _ = x
 evaluateProjection (CONDITION pred x y) line = if evaluatePred pred line then evaluateProjection x line else evaluateProjection y line
 
 select :: PRED -> CSV -> CSV
-select pred csv = do
-    (lines, a) <- csv
-    let selected = filter (evaluatePred pred) lines
-    return (selected, a)
+select pred (lines, a) = (selected, a)
+    where
+        selected = filter (evaluatePred pred) lines
 
 -- take predicate, value in the row, return true or false
 evaluatePred :: PRED -> [String] -> Bool
@@ -102,18 +86,13 @@ evaluatePred (NOT x) y = not $ evaluatePred x y
 
 -- join two csvs on the given columns (col1 from csv1, col2 from csv2)
 join :: Int -> Int -> CSV -> CSV -> CSV
-join col1 col2 csvA csvB = do
-    (a, aLen) <- csvA
-    (b, bLen) <- csvB
-    prod <- cartProd csvA csvB
-    select (EQCOL col1 (aLen + col2)) (return prod)
+join col1 col2 csvA@(a, aLen) csvB@(b, bLen) = select (EQCOL col1 (aLen + col2)) prod
+    where 
+        prod = cartProd csvA csvB
 
 
 merge :: CSV -> CSV -> CSV
-merge a b = do
-    (csvA, aLen) <- a
-    (csvB, bLen) <- b
-    proj (COL 0: buildMerge' aLen bLen) (join 0 0 a b)
+merge  a@(csvA, aLen)  b@(csvB, bLen)  = proj (COL 0: buildMerge' aLen bLen) (join 0 0 a b)
 
 buildMerge' :: Int -> Int -> [PROJVAL]
 buildMerge' a b = [CONDITION (EQL "" x) (COL (x + b)) (COL x) | x <- [1..a-1]]
@@ -125,8 +104,7 @@ arityCheck :: Int -> Int -> Bool
 arityCheck a b = a == b
 
 sortCSV :: CSV -> IO [[String]]
-sortCSV csv = do
-    (lines, a) <- csv
+sortCSV (lines, a)  = do
     let sorted = sort lines
     return sorted
 

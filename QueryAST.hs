@@ -19,7 +19,7 @@ data ProjVal = Col Int                     -- 列引用
              | Const String                -- 常量字符串
              | Concat ProjVal ProjVal -- 连接两个值
              | Substr Int Int ProjVal -- 子字符串
-             | IfThenElse Pred ProjVal ProjVal -- 条件表达式
+             | Condition Pred ProjVal ProjVal -- 条件表达式
              deriving (Show)
 
 -- 谓词类型

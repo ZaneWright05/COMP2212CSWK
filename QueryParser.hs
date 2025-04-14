@@ -323,7 +323,7 @@ happyReduction_17 (_ `HappyStk`
         _ `HappyStk`
         happyRest)
          = HappyAbsSyn6
-                 (IfThenElse happy_var_3 happy_var_7 happy_var_11
+                 (Condition happy_var_3 happy_var_7 happy_var_11
         ) `HappyStk` happyRest
 
 #if __GLASGOW_HASKELL__ >= 710

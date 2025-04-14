@@ -85,7 +85,7 @@ ProjVal : INT                              { Col $1 }
         | STRING                           { Const $1 }
         | CONCAT '(' ProjVal ')' '(' ProjVal ')' { Concat $3 $6 }
         | SUBSTR INT INT '(' ProjVal ')' { Substr $2 $3 $5}
-        | IF '(' Pred ')' THEN '(' ProjVal ')' ELSE '(' ProjVal ')' { IfThenElse $3 $7 $11 }
+        | IF '(' Pred ')' THEN '(' ProjVal ')' ELSE '(' ProjVal ')' { Condition $3 $7 $11 }
 
 -- Predicate syntax rules
 Pred : EQL STRING INT                      { Eql $2 $3 }
@@ -99,6 +99,7 @@ Pred : EQL STRING INT                      { Eql $2 $3 }
      -- | LENGTH '(' Oper ')' INT             { Length $1 $3 $5 }
      | STARTSWITH STRING INT               { StartsWith $2 $3 }
      | ENDSWITH STRING INT                 { EndsWith $2 $3 }
+     | '(' Pred ')'                        { $2 }
 
 -- Operator syntax rules
 -- Oper : '>' INT                             { Greater $1 $2 }

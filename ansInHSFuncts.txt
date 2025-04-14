@@ -2,21 +2,26 @@ Question answers in my haskell functions
 
 Q1
 in haskell: sortCSV(cartProd (load "A.csv") (load "B.csv"))  
+in stack run:
 output: [["1","2","3","4"],["1","2","3","4"],["1","2","3","4"],["1","2","3","4"]]
 output: [["Aardvark","Aaron","Beagle","Brenda"]]
 
 Q2
 in haskell: sortCSV(proj [COL 2, COL 0] (select (EQCOL 0 1) (load "A.csv")))
+in stack run: PROJ [2,0] (SELECT (EQCOL 0 1) (LOAD A.csv))
 output: [["Aardvark","Aaron"],["Beagle","Brenda"]]
 
 Q3
 in haskell: sortCSV(select (NEQ "" 1) (load "A.csv"))
+in stack run: SELECT (NEQ '' 1) (LOAD A.csv)
 output: [["Brenda","Beagle"],["Ciara","Caterpillar"],["Eric","Eagle"]]
 
 Q4
 in haskell: sortCSV(proj [COL 0, CONST "foo", COL 0] (load "A.csv"))
+in stack run: PROJ [0,'foo',0] (LOAD A.csv)
 output: [["","foo",""],["Brenda","foo","Brenda"],["Eric","foo","Eric"]]
 
 q5
 in haskell: sortCSV(merge (load "A.csv") (load "B.csv"))
+in stack run: MERGE (LOAD A.csv) (LOAD B.csv)
 output: [["1","5","4","7"],["2","","2","1"],["2","8","2","3"],["4","8","2","3"]]
