@@ -15,65 +15,65 @@ import QueryAST
 %left PROJ SELECT
 
 %token
-  LOAD      { TLOAD $$ }
-  UNION     { TUNION $$ }
-  DIFF      { TDIFF $$ }
-  CARTPROD  { TCARTPROD $$ }
-  PROJ      { TPROJ $$ }
-  SELECT    { TSELECT $$ }
-  JOIN      { TJOIN $$ }
-  MERGE     { TMERGE $$ }
-  INTERSECT { TINTERSECT $$ }
-  CONCAT    { TCONCAT $$ }
-  SUBSTR    { TSUBSTR $$ }
-  IF        { TIF $$ }
-  THEN      { TTHEN $$ }
-  ELSE      { TELSE $$ }
+  LOAD      { TLOAD _ }
+  UNION     { TUNION _ }
+  DIFF      { TDIFF _ }
+  CARTPROD  { TCARTPROD _ }
+  PROJ      { TPROJ _ }
+  SELECT    { TSELECT _ }
+  JOIN      { TJOIN _ }
+  MERGE     { TMERGE _ }
+  INTERSECT { TINTERSECT _ }
+  CONCAT    { TCONCAT _ }
+  SUBSTR    { TSUBSTR _ }
+  IF        { TIF _ }
+  THEN      { TTHEN _ }
+  ELSE      { TELSE _ }
   
-  EQL       { TEQL $$ }
-  NEQ       { TNEQ $$ }
-  AND       { TAND $$ }
-  OR        { TOR $$ }
-  NOT       { TNOT $$ }
-  EQCOL     { TEQCOL $$ }
-  NEQCOL    { TNEQCOL $$ }
-  CONTAINS  { TCONTAINS $$ }
-  LENGTH    { TLENGTH $$ }
-  STARTSWITH { TSTARTSWITH $$ }
-  ENDSWITH  { TENDSWITH $$ }
+  EQL       { TEQL _ }
+  NEQ       { TNEQ _ }
+  AND       { TAND _ }
+  OR        { TOR _ }
+  NOT       { TNOT _}
+  EQCOL     { TEQCOL _ }
+  NEQCOL    { TNEQCOL _}
+  CONTAINS  { TCONTAINS _ }
+--   LENGTH    { TLENGTH $$ }
+  STARTSWITH { TSTARTSWITH _ }
+  ENDSWITH  { TENDSWITH _ }
   
-  '>'       { TGREATER $$ }
-  '<'       { TLESS $$ }
-  '=='      { TEQUAL $$ }
-  '!='      { TNOTEQUAL $$ }
-  '&&'      { TAND_OP $$ }
-  '||'      { TOR_OP $$ }
-  '!'       { TNOT_OP $$ }
+--   '>'       { TGREATER $$ }
+--   '<'       { TLESS $$ }
+--   '=='      { TEQUAL $$ }
+--   '!='      { TNOTEQUAL $$ }
+--   '&&'      { TAND_OP $$ }
+--   '||'      { TOR_OP $$ }
+--   '!'       { TNOT_OP $$ }
   
-  '('       { TLPAREN $$ }
-  ')'       { TRPAREN $$ }
-  '['       { TLBRACKET $$ }
-  ']'       { TRBRACKET $$ }
-  ','       { TCOMMA $$ }
-  '.'       { TDOT $$ }
+  '('       { TLPAREN _}
+  ')'       { TRPAREN _}
+  '['       { TLBRACKET _ }
+  ']'       { TRBRACKET _ }
+  ','       { TCOMMA _}
+--   '.'       { TDOT $$ }
   
-  STRING    { TSTRING $$ $$ }
-  INT       { TINT $$ $$ }
-  CSVFILE   { TCSVFILE $$ $$ }
-  ID        { TID $$ $$ }
+  STRING    { TSTRING _ $$ }
+  INT       { TINT _ $$ }
+  CSVFILE   { TCSVFILE _ $$ }
+--   ID        { TID $$ $$ }
 
 %%
 
 -- Syntax rules for primary expressions
-Expr : LOAD '(' CSVFILE ')'                { Load $1 $3 }
-     | UNION '(' Expr ')' '(' Expr ')'     { Union $1 $3 $6 }
-     | DIFF '(' Expr ')' '(' Expr ')'      { Diff $1 $3 $6 }
-     | CARTPROD '(' Expr ')' '(' Expr ')'  { CartProd $1 $3 $6 }
-     | PROJ '[' ProjList ']' '(' Expr ')'  { Proj $1 $3 $6 }
-     | SELECT '(' Pred ')' '(' Expr ')'    { Select $1 $3 $6 }
-     | JOIN INT ',' INT ',' '(' Expr ')' '(' Expr ')' { Join $1 $2 $4 $7 $10 }
-     | MERGE '(' Expr ')' '(' Expr ')'     { Merge $1 $3 $6 }
-     | INTERSECT '(' Expr ')' '(' Expr ')' { Intersect $1 $3 $6 }
+Expr : LOAD CSVFILE               { Load $2 }
+     | UNION '(' Expr ')' '(' Expr ')'     { Union $3 $6 }
+     | DIFF '(' Expr ')' '(' Expr ')'      { Diff $3 $6 }
+     | CARTPROD '(' Expr ')' '(' Expr ')'  { CartProd $3 $6 }
+     | PROJ '[' ProjList ']' '(' Expr ')'  { Proj $3 $6 }
+     | SELECT '(' Pred ')' '(' Expr ')'    { Select $3 $6 }
+     | JOIN INT INT '(' Expr ')' '(' Expr ')' { Join $2 $3 $5 $8}
+     | MERGE '(' Expr ')' '(' Expr ')'     { Merge $3 $6 }
+     | INTERSECT '(' Expr ')' '(' Expr ')' { Intersect $3 $6 }
      | '(' Expr ')'                        { $2 }
 
 -- Projection list syntax rules
@@ -83,37 +83,38 @@ ProjList : ProjVal                         { [$1] }
 -- Projection value syntax rules
 ProjVal : INT                              { Col $1 }
         | STRING                           { Const $1 }
-        | CONCAT '(' ProjVal ')' '(' ProjVal ')' { Concat $1 $3 $6 }
-        | SUBSTR INT ',' INT ',' '(' ProjVal ')' { Substr $1 $2 $4 $7 }
-        | IF '(' Pred ')' THEN '(' ProjVal ')' ELSE '(' ProjVal ')' { IfThenElse $1 $3 $7 $11 }
+        | CONCAT '(' ProjVal ')' '(' ProjVal ')' { Concat $3 $6 }
+        | SUBSTR INT INT '(' ProjVal ')' { Substr $2 $3 $5}
+        | IF '(' Pred ')' THEN '(' ProjVal ')' ELSE '(' ProjVal ')' { IfThenElse $3 $7 $11 }
 
 -- Predicate syntax rules
-Pred : EQL STRING INT                      { Eql $1 $2 $3 }
-     | NEQ STRING INT                      { Neq $1 $2 $3 }
-     | EQCOL INT INT                       { EqCol $1 $2 $3 }
-     | NEQCOL INT INT                      { NeqCol $1 $2 $3 }
-     | AND '(' Pred ')' '(' Pred ')'       { And $1 $3 $6 }
-     | OR '(' Pred ')' '(' Pred ')'        { Or $1 $3 $6 }
-     | NOT '(' Pred ')'                    { Not $1 $3 }
-     | CONTAINS STRING INT                 { Contains $1 $2 $3 }
-     | LENGTH '(' Oper ')' INT             { Length $1 $3 $5 }
-     | STARTSWITH STRING INT               { StartsWith $1 $2 $3 }
-     | ENDSWITH STRING INT                 { EndsWith $1 $2 $3 }
+Pred : EQL STRING INT                      { Eql $2 $3 }
+     | NEQ STRING INT                      { Neq $2 $3 }
+     | EQCOL INT INT                       { EqCol $2 $3 }
+     | NEQCOL INT INT                      { NeqCol $2 $3 }
+     | AND '(' Pred ')' '(' Pred ')'       { And $3 $6 }
+     | OR '(' Pred ')' '(' Pred ')'        { Or $3 $6 }
+     | NOT '(' Pred ')'                    { Not $3 }
+     | CONTAINS STRING INT                 { Contains $2 $3 }
+     -- | LENGTH '(' Oper ')' INT             { Length $1 $3 $5 }
+     | STARTSWITH STRING INT               { StartsWith $2 $3 }
+     | ENDSWITH STRING INT                 { EndsWith $2 $3 }
 
 -- Operator syntax rules
-Oper : '>' INT                             { Greater $1 $2 }
-     | '<' INT                             { Less $1 $2 }
-     | '==' INT                            { Equal $1 $2 }
-     | '!=' INT                            { NotEqual $1 $2 }
-     | '&&' '(' Oper ')' '(' Oper ')'      { AndOp $1 $3 $6 }
-     | '||' '(' Oper ')' '(' Oper ')'      { OrOp $1 $3 $6 }
-     | '!' '(' Oper ')'                    { NotOp $1 $3 }
+-- Oper : '>' INT                             { Greater $1 $2 }
+--      | '<' INT                             { Less $1 $2 }
+--      | '==' INT                            { Equal $1 $2 }
+--      | '!=' INT                            { NotEqual $1 $2 }
+--      | '&&' '(' Oper ')' '(' Oper ')'      { AndOp $1 $3 $6 }
+--      | '||' '(' Oper ')' '(' Oper ')'      { OrOp $1 $3 $6 }
+--      | '!' '(' Oper ')'                    { NotOp $1 $3 }
 
 {
 -- Error handling function
 parseError :: [Token] -> a
-parseError [] = error "意外的输入结束"
-parseError (t:_) = error $ "解析错误，位置：" ++ show (tokenPosn t)
+parseError [] = error "Unknown error"
+parseError (t:_) = error ("Parse error at " ++ show (tokenPosn t) ++ " : " ++ show t)
+-- parseError (t:ts) = error ("Parse error at line:column " ++ (tokenPosn t) ++ " : " ++ (show ts))
 
 -- Main parsing function
 parseExpr :: String -> Expr

@@ -12,21 +12,24 @@ tokens :-
   $white+                       ;   -- ignore whitespace
   "--".*                        ;   -- ignore comments
   
-  -- key words
+  -- operators
   LOAD                          { \p s -> TLOAD p }
   UNION                         { \p s -> TUNION p }
   DIFF                          { \p s -> TDIFF p }
   CARTPROD                      { \p s -> TCARTPROD p }
   PROJ                          { \p s -> TPROJ p }
   SELECT                        { \p s -> TSELECT p }
+
+  -- built from the above operators
   JOIN                          { \p s -> TJOIN p }
   MERGE                         { \p s -> TMERGE p }
   INTERSECT                     { \p s -> TINTERSECT p }
-  CONCAT                        { \p s -> TCONCAT p }
-  SUBSTR                        { \p s -> TSUBSTR p }
+
   IF                            { \p s -> TIF p }
   THEN                          { \p s -> TTHEN p }
   ELSE                          { \p s -> TELSE p }
+  CONCAT                        { \p s -> TCONCAT p }
+  SUBSTR                        { \p s -> TSUBSTR p }
   
   -- predicates
   EQL                           { \p s -> TEQL p }
@@ -37,34 +40,36 @@ tokens :-
   EQCOL                         { \p s -> TEQCOL p }
   NEQCOL                        { \p s -> TNEQCOL p }
   CONTAINS                      { \p s -> TCONTAINS p }
-  LENGTH                        { \p s -> TLENGTH p }
+  -- LENGTH                        { \p s -> TLENGTH p }
   STARTSWITH                    { \p s -> TSTARTSWITH p }
   ENDSWITH                      { \p s -> TENDSWITH p }
   
   -- operators
-  \>                            { \p s -> TGREATER p }
-  \<                            { \p s -> TLESS p }
-  \=\=                          { \p s -> TEQUAL p }
-  \!\=                          { \p s -> TNOTEQUAL p }
-  \&\&                          { \p s -> TAND_OP p }
-  \|\|                          { \p s -> TOR_OP p }
-  \!                            { \p s -> TNOT_OP p }
+  -- only used in the extension for the length predicate so far
+  -- \>                            { \p s -> TGREATER p }
+  -- \<                            { \p s -> TLESS p }
+  -- "=="                          { \p s -> TEQUAL p }
+  -- "!="                          { \p s -> TNOTEQUAL p }
+  -- "&&"                          { \p s -> TAND_OP p }
+  -- "||"                          { \p s -> TOR_OP p }
+  -- \!                            { \p s -> TNOT_OP p }
   
-  -- punctuations
+  -- punctuation
   \(                            { \p s -> TLPAREN p }
   \)                            { \p s -> TRPAREN p }
   \[                            { \p s -> TLBRACKET p }
   \]                            { \p s -> TRBRACKET p }
   \,                            { \p s -> TCOMMA p }
-  \.                            { \p s -> TDOT p }
+  -- \.                            { \p s -> TDOT p }
   
   -- strings and numbers
-  \"[^\"]*\"                    { \p s -> TSTRING p (init (tail s)) }  -- remove quotes
+  -- string surrounded by single quotes
+  \'[^\']*\'                   { \p s -> TSTRING p (init (tail s)) }  -- remove quotes
   $digit+                       { \p s -> TINT p (read s) }
   
   -- identifiers 
   $alpha [$alphaNum \.]* \.csv  { \p s -> TCSVFILE p s }
-  $alpha [$alphaNum \.]*        { \p s -> TID p s }
+  -- $alpha [$alphaNum \.]*        { \p s -> TID p s }
 
 {
 -- define Token types
@@ -73,17 +78,20 @@ data Token = TLOAD AlexPosn | TUNION AlexPosn | TDIFF AlexPosn | TCARTPROD AlexP
            | TCONCAT AlexPosn | TSUBSTR AlexPosn
            | TIF AlexPosn | TTHEN AlexPosn | TELSE AlexPosn
            | TEQL AlexPosn | TNEQ AlexPosn | TAND AlexPosn | TOR AlexPosn | TNOT AlexPosn
-           | TEQCOL AlexPosn | TNEQCOL AlexPosn | TCONTAINS AlexPosn | TLENGTH AlexPosn
+           | TEQCOL AlexPosn | TNEQCOL AlexPosn 
+           | TCONTAINS AlexPosn
+            -- | TLENGTH AlexPosn
            | TSTARTSWITH AlexPosn | TENDSWITH AlexPosn
-           | TGREATER AlexPosn | TLESS AlexPosn | TEQUAL AlexPosn | TNOTEQUAL AlexPosn
-           | TAND_OP AlexPosn | TOR_OP AlexPosn | TNOT_OP AlexPosn
+          --  | TGREATER AlexPosn | TLESS AlexPosn | TEQUAL AlexPosn | TNOTEQUAL AlexPosn
+          --  | TAND_OP AlexPosn | TOR_OP AlexPosn | TNOT_OP AlexPosn
            | TLPAREN AlexPosn | TRPAREN AlexPosn | TLBRACKET AlexPosn | TRBRACKET AlexPosn
-           | TCOMMA AlexPosn | TDOT AlexPosn
+           | TCOMMA AlexPosn 
+          --  | TDOT AlexPosn
            | TSTRING AlexPosn String
            | TINT AlexPosn Int
            | TCSVFILE AlexPosn String
-           | TID AlexPosn String
-           | TEOF
+          --  | TID AlexPosn String
+          --  | TEOF
            deriving (Eq, Show)
 
 -- help function to have token position
