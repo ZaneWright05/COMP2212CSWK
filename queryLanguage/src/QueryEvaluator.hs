@@ -110,4 +110,4 @@ evaluate e1 = do
     putStrLn (prettyPrintCSV csv)
 
 prettyPrintCSV :: [[String]] -> String
-prettyPrintCSV = unlines . map (intercalate ", ")
+prettyPrintCSV = unlines . map (intercalate ",")
