@@ -10,6 +10,9 @@ import QueryEvaluator
 import System.IO
 import System.Environment
 import Control.Exception
+import Data.Bool (Bool)
+import Data.List (reverse, isSuffixOf)
+import Data.List.Split (endsWith)
 
 main :: IO ()
 main =
@@ -19,10 +22,20 @@ main =
     noParse e = print  ("Error: Unable to parse the query." ++ show e)
 
 main' = do 
-  print "Enter a query expression:"
+  print "Enter a query expression or .cql file name:"
   input <- getLine
-  let tokens = alexScanTokens input
+  line <- if isFile input
+    then do
+      content <- readFile input
+      return (head (lines content))
+    else do 
+      return input
+  let tokens = alexScanTokens line
   print tokens
   let parsed = parse tokens
   print parsed
   QueryEvaluator.evaluate parsed
+
+
+isFile :: String -> Bool
+isFile = isSuffixOf ".cql"

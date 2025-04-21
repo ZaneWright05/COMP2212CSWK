@@ -1,0 +1,1 @@
+PROJ [0, 'foo', 0] (LOAD A.csv)

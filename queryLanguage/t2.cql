@@ -1,0 +1,1 @@
+PROJ [2,0] (SELECT (EQCOL 0 1) (LOAD A.csv))

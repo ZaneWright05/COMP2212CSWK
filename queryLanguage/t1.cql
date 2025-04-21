@@ -1,0 +1,1 @@
+CARTPROD (LOAD A.csv) (LOAD B.csv)

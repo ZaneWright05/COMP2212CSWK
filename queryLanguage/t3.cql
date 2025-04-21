@@ -1,0 +1,1 @@
+SELECT (NEQ '' 1) (LOAD A.csv)
