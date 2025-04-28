@@ -28,10 +28,13 @@ main' = do
       putStrLn "Error: No arguments provided."
       return ()
     (x:_) -> do
-        if isFile x then do
-          content <- readFile x
-          let linesOfFile = lines content
-          run (head linesOfFile)
+      if isFile x then do
+        -- Added: use try to wrap readFile, catch IOException
+        fileResult <- try (readFile x) :: IO (Either IOException String)
+        case fileResult of
+          -- Added: output error message when file reading fails
+          Left _ -> putStrLn "Error: File not found or cannot be read."
+          Right content -> runWithCatch (head (lines content))
         else do
           putStrLn "Error: Invalid argument. Please provide a .cql file."
 
@@ -55,6 +58,15 @@ main' = do
 --   let parsed = parse tokens
 --   print parsed
 --   QueryEvaluator.evaluate parsed
+
+
+-- Added: add a catch layer outside the run function to catch runtime exceptions
+runWithCatch :: String -> IO ()
+runWithCatch input = catch (run input) runtimeHandler
+  where
+    runtimeHandler :: SomeException -> IO ()
+    runtimeHandler e = putStrLn $ "Runtime error: " ++ show e
+
 
 run :: String -> IO ()
 run input = do
