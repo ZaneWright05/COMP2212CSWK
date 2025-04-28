@@ -70,6 +70,7 @@ tokens :-
   -- identifiers 
   $alpha [$alphaNum \.]* \.csv  { \p s -> TCSVFILE p s }
   -- $alpha [$alphaNum \.]*        { \p s -> TID p s }
+  . { \p s -> let (AlexPn _ l c) = p in error ("Lexical error at line " ++ show l ++ ", column " ++ show c ++ ": unexpected character '" ++ s ++ "'") }
 
 {
 -- define Token types
@@ -118,27 +119,27 @@ tokenPosn (TNOT p) = p
 tokenPosn (TEQCOL p) = p
 tokenPosn (TNEQCOL p) = p
 tokenPosn (TCONTAINS p) = p
-tokenPosn (TLENGTH p) = p
+-- tokenPosn (TLENGTH p) = p
 tokenPosn (TSTARTSWITH p) = p
 tokenPosn (TENDSWITH p) = p
-tokenPosn (TGREATER p) = p
-tokenPosn (TLESS p) = p
-tokenPosn (TEQUAL p) = p
-tokenPosn (TNOTEQUAL p) = p
-tokenPosn (TAND_OP p) = p
-tokenPosn (TOR_OP p) = p
-tokenPosn (TNOT_OP p) = p
+-- tokenPosn (TGREATER p) = p
+-- tokenPosn (TLESS p) = p
+-- tokenPosn (TEQUAL p) = p
+-- tokenPosn (TNOTEQUAL p) = p
+-- tokenPosn (TAND_OP p) = p
+-- tokenPosn (TOR_OP p) = p
+-- tokenPosn (TNOT_OP p) = p
 tokenPosn (TLPAREN p) = p
 tokenPosn (TRPAREN p) = p
 tokenPosn (TLBRACKET p) = p
 tokenPosn (TRBRACKET p) = p
 tokenPosn (TCOMMA p) = p
-tokenPosn (TDOT p) = p
+-- tokenPosn (TDOT p) = p
 tokenPosn (TSTRING p _) = p
 tokenPosn (TINT p _) = p
 tokenPosn (TCSVFILE p _) = p
-tokenPosn (TID p _) = p
-tokenPosn TEOF = error "EOF has no position"
+-- tokenPosn (TID p _) = p
+-- tokenPosn TEOF = error "EOF has no position"
 
 -- Main lexer function, using alexScanTokens to generate tokens from input strings
 lexer :: String -> [Token]

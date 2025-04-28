@@ -113,9 +113,20 @@ Pred : EQL STRING INT                      { Eql $2 $3 }
 {
 -- Error handling function
 parseError :: [Token] -> a
-parseError [] = error "Unknown error"
-parseError (t:_) = error ("Parse error at " ++ show (tokenPosn t) ++ " : " ++ show t)
--- parseError (t:ts) = error ("Parse error at line:column " ++ (tokenPosn t) ++ " : " ++ (show ts))
+parseError [] = error "Unexpected end of input"
+parseError tokens@(t:ts) =
+  let pos = tokenPosn t
+      (line, col) = case pos of
+                      AlexPn _ l c -> (l, c)
+                      _            -> (-1, -1)
+      showToken tok = show tok
+      prev = "N/A"
+      curr = showToken t
+      next = if null ts then "N/A" else showToken (head ts)
+  in error $ "Parse error at line " ++ show line ++ ", column " ++ show col ++
+             ".\nCurrent token: " ++ curr ++
+             "\nPrevious token: " ++ prev ++
+             "\nNext token: " ++ next
 
 -- Main parsing function
 parseExpr :: String -> Expr
