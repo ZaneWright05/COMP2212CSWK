@@ -93,7 +93,7 @@ join col1 col2 csvA@(a, aLen) csvB@(b, bLen) = select (EQCOL col1 (aLen + col2))
         prod = cartProd csvA csvB
 
 
-merge :: CSV -> CSV -> CSV
+merge :: CSV -> CSV -> CSV  
 merge  a@(csvA, aLen)  b@(csvB, bLen)  = proj (COL 0: buildMerge' aLen bLen) (join 0 0 a b)
 
 buildMerge' :: Int -> Int -> [PROJVAL]

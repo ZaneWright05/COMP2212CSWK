@@ -2,7 +2,6 @@ module Main (
     main
   ) where
 
-import QueryAST
 import QueryLexer
 import QueryParser
 import QueryEvaluator
@@ -11,8 +10,10 @@ import System.IO
 import System.Environment
 import Control.Exception
 import Data.Bool (Bool)
-import Data.List (reverse, isSuffixOf)
+import Data.List (isSuffixOf)
 import Data.List.Split (endsWith)
+import Data.Maybe
+import Prelude
 
 main :: IO ()
 main =
@@ -31,7 +32,10 @@ main' = do
         if isFile x then do
           content <- readFile x
           let linesOfFile = lines content
-          run (head linesOfFile)
+          case safeHead linesOfFile of 
+            Nothing -> putStrLn "Error: Empty file."
+            Just line -> do
+              run line
         else do
           putStrLn "Error: Invalid argument. Please provide a .cql file."
 
@@ -56,12 +60,16 @@ main' = do
 --   print parsed
 --   QueryEvaluator.evaluate parsed
 
+safeHead :: [a] -> Maybe a
+safeHead [] = Nothing
+safeHead (a:_) = Just a
+
 run :: String -> IO ()
 run input = do
   let tokens = alexScanTokens input
-  -- print tokens
+  print tokens
   let parsed = parse tokens
-  -- print parsed
+  print parsed
   QueryEvaluator.evaluate parsed
 
 isFile :: String -> Bool
