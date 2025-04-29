@@ -20,7 +20,7 @@ main =
   catch main' noParse
   where
     noParse :: SomeException -> IO ()
-    noParse e = print  ("Error: Unable to parse the query." ++ show e)
+    noParse e = putStrLn  ("Error: " ++ show e)
 
 main' = do 
   args <- getArgs

@@ -1,8 +1,10 @@
 module Implementation where
 
 import Data.List.Split (splitOn)
-import Data.List (isPrefixOf, sort)
+import Data.List (isPrefixOf, sort, intercalate)
 import Data.List.Split.Internals (build)
+import Debug.Trace (trace)
+import Data.Maybe (isNothing, fromJust)
 
 type CSV = ([[String]], Int)
 
@@ -17,7 +19,6 @@ data PRED = EQL String Int
 
 data PROJVAL = COL Int
              | CONST String
-            --  | CONCAT PROJVAL PROJVAL
              | CONDITION PRED PROJVAL PROJVAL
         deriving (Show)
 
@@ -25,8 +26,13 @@ data PROJVAL = COL Int
 load :: String -> IO CSV
 load path = do
         fileContent <- readFile path
-        let fileList = map (map trim) (splitIntoLists (lines fileContent))
+        let fileList = filterEmpty ( map (map trim) (splitIntoLists (lines fileContent)))
         return (fileList, length $ head fileList)
+
+filterEmpty :: [[String]] -> [[String]]
+filterEmpty [] = []
+filterEmpty (x:xs) | x == [""] = filterEmpty xs
+                    | otherwise = x : filterEmpty xs
 
 splitIntoLists :: [String] -> [[String]]
 splitIntoLists [] = []
@@ -52,17 +58,25 @@ cartProd :: CSV -> CSV -> CSV
 cartProd (a, aLen)  (b, bLen) = (cartProd' a b, aLen + bLen)
     where
         cartProd' [] _ = []
-        cartProd' ([""]:xs) ys = cartProd' xs ys -- skip empty rows
-        cartProd' xs ([""]:ys) = cartProd' xs ys -- skip empty rows, doesnt work! :(
-        cartProd' (x:xs) ys = map (x ++) ys ++ cartProd' xs ys
+        cartProd' (x:xs) ys = trace ("x: " ++ show x ++ ", ys: " ++ show ys) $
+            map (x ++) ys ++ cartProd' xs ys
 
 proj :: [PROJVAL] -> CSV -> CSV
-proj cols (lines, _) = -- need to check for arity ($x must be less than arity -1)
-    (map (proj' cols) lines, length cols)
+proj cols (lines, len) | isNothing checkedCols = (map (proj' cols) lines, length cols)-- need to check for arity ($x must be less than arity -1)
+                       | otherwise = error ("Column(s) " ++ intercalate ", " (map show (fromJust checkedCols)) ++ " out of bounds for csv size " ++ show len)
     where
+        checkedCols = checkPROJVAL cols len []
         proj' :: [PROJVAL] -> [String] -> [String]
         proj' [] _ = []
         proj' (x:xs) line = evaluateProjection x line : proj' xs line
+
+checkPROJVAL :: [PROJVAL] -> Int -> [Int] -> Maybe [Int]
+checkPROJVAL [] _ acc | null acc          = Nothing
+                      | otherwise         = Just acc
+checkPROJVAL (COL x : xs) a acc | x > a || x < -1 = checkPROJVAL xs a (x:acc)
+                                | otherwise = checkPROJVAL xs a acc
+checkPROJVAL (CONST _ : xs) a acc         = checkPROJVAL xs a acc
+checkPROJVAL (CONDITION _ x y : xs) a acc = checkPROJVAL (x:y:xs) a acc
 
 evaluateProjection :: PROJVAL -> [String] -> String
 evaluateProjection (COL x) line = line !! x
@@ -89,12 +103,12 @@ evaluatePred (NOT x) y = not $ evaluatePred x y
 -- join two csvs on the given columns (col1 from csv1, col2 from csv2)
 join :: Int -> Int -> CSV -> CSV -> CSV
 join col1 col2 csvA@(a, aLen) csvB@(b, bLen) = select (EQCOL col1 (aLen + col2)) prod
-    where 
+    where
         prod = cartProd csvA csvB
 
 
-merge :: CSV -> CSV -> CSV  
-merge  a@(csvA, aLen)  b@(csvB, bLen)  = proj (COL 0: buildMerge' aLen bLen) (join 0 0 a b)
+merge :: CSV -> CSV -> CSV
+merge  a@(_, aLen)  b@(_, bLen)  = proj (COL 0: buildMerge' aLen bLen) (join 0 0 a b)
 
 buildMerge' :: Int -> Int -> [PROJVAL]
 buildMerge' a b = [CONDITION (EQL "" x) (COL (x + b)) (COL x) | x <- [1..a-1]]
@@ -106,7 +120,7 @@ arityCheck :: Int -> Int -> Bool
 arityCheck a b = a == b
 
 sortCSV :: CSV -> [[String]]
-sortCSV (lines, a)  = sort lines
+sortCSV (lines, _)  = sort lines
 
 trim :: String -> String
 trim = f . f
