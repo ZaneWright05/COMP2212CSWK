@@ -28,8 +28,8 @@ tokens :-
   IF                            { \p s -> TIF p }
   THEN                          { \p s -> TTHEN p }
   ELSE                          { \p s -> TELSE p }
-  CONCAT                        { \p s -> TCONCAT p }
-  SUBSTR                        { \p s -> TSUBSTR p }
+  -- CONCAT                        { \p s -> TCONCAT p }
+  -- SUBSTR                        { \p s -> TSUBSTR p }
   
   -- predicates
   EQL                           { \p s -> TEQL p }
@@ -39,10 +39,10 @@ tokens :-
   NOT                           { \p s -> TNOT p }
   EQCOL                         { \p s -> TEQCOL p }
   NEQCOL                        { \p s -> TNEQCOL p }
-  CONTAINS                      { \p s -> TCONTAINS p }
+  -- CONTAINS                      { \p s -> TCONTAINS p }
   -- LENGTH                        { \p s -> TLENGTH p }
-  STARTSWITH                    { \p s -> TSTARTSWITH p }
-  ENDSWITH                      { \p s -> TENDSWITH p }
+  -- STARTSWITH                    { \p s -> TSTARTSWITH p }
+  -- ENDSWITH                      { \p s -> TENDSWITH p }
   
   -- operators
   -- only used in the extension for the length predicate so far
@@ -79,9 +79,9 @@ data Token = TLOAD AlexPosn | TUNION AlexPosn | TDIFF AlexPosn | TCARTPROD AlexP
            | TIF AlexPosn | TTHEN AlexPosn | TELSE AlexPosn
            | TEQL AlexPosn | TNEQ AlexPosn | TAND AlexPosn | TOR AlexPosn | TNOT AlexPosn
            | TEQCOL AlexPosn | TNEQCOL AlexPosn 
-           | TCONTAINS AlexPosn
+          --  | TCONTAINS AlexPosn
             -- | TLENGTH AlexPosn
-           | TSTARTSWITH AlexPosn | TENDSWITH AlexPosn
+          --  | TSTARTSWITH AlexPosn | TENDSWITH AlexPosn
           --  | TGREATER AlexPosn | TLESS AlexPosn | TEQUAL AlexPosn | TNOTEQUAL AlexPosn
           --  | TAND_OP AlexPosn | TOR_OP AlexPosn | TNOT_OP AlexPosn
            | TLPAREN AlexPosn | TRPAREN AlexPosn | TLBRACKET AlexPosn | TRBRACKET AlexPosn
@@ -105,8 +105,8 @@ tokenPosn (TSELECT p) = p
 tokenPosn (TJOIN p) = p
 tokenPosn (TMERGE p) = p
 tokenPosn (TINTERSECT p) = p
-tokenPosn (TCONCAT p) = p
-tokenPosn (TSUBSTR p) = p
+-- tokenPosn (TCONCAT p) = p
+-- tokenPosn (TSUBSTR p) = p
 tokenPosn (TIF p) = p
 tokenPosn (TTHEN p) = p
 tokenPosn (TELSE p) = p
@@ -117,10 +117,10 @@ tokenPosn (TOR p) = p
 tokenPosn (TNOT p) = p
 tokenPosn (TEQCOL p) = p
 tokenPosn (TNEQCOL p) = p
-tokenPosn (TCONTAINS p) = p
+-- tokenPosn (TCONTAINS p) = p
 -- tokenPosn (TLENGTH p) = p
-tokenPosn (TSTARTSWITH p) = p
-tokenPosn (TENDSWITH p) = p
+-- tokenPosn (TSTARTSWITH p) = p
+-- tokenPosn (TENDSWITH p) = p
 -- tokenPosn (TGREATER p) = p
 -- tokenPosn (TLESS p) = p
 -- tokenPosn (TEQUAL p) = p

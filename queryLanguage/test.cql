@@ -1,1 +1,1 @@
-PROJ [10,12,4,5,'foo',1,2,0] (LOAD A.csv)
+PROJ [10,12,4,5,'foo',1,2,0] ((LOAD A.csv))

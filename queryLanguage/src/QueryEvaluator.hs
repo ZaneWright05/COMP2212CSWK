@@ -1,8 +1,13 @@
 module QueryEvaluator where
 import QueryAST
 import Implementation
-import GHC.Enum (predError)
+import Debug.Trace (trace, traceIO)
 import Data.List (intercalate, sort)
+import Control.Exception
+import GHC.IO.Exception (IOErrorType(UserError))
+import Control.Exception (Exception(displayException))
+-- import Control.Exception (SomeException(SomeException))
+-- import Implementation (ProjectionError(ProjectionError))
 
 -- data Expr = Load String           -- LOAD (file.csv)
 --           | Union Expr Expr       -- UNION (expr) (expr)
@@ -38,43 +43,48 @@ import Data.List (intercalate, sort)
 --           deriving (Show)
 
 
-eval :: Expr -> IO CSV
-eval (Load path) = do load path
+eval :: TrackedExpr -> IO CSV
+eval (TrackedExpr (Load path) _) = do load path
 
-eval (CartProd e1 e2) = do
+eval (TrackedExpr (CartProd e1 e2) _) = do
     csv1 <- eval e1
     csv2 <- eval e2
     return (cartProd csv1 csv2)
 
-eval (Union e1 e2) = do
+eval (TrackedExpr (Union e1 e2) _) = do
     csv1 <- eval e1
     csv2 <- eval e2
     return (csv1 `union` csv2)
 
-eval (Diff e1 e2) = do
+eval (TrackedExpr (Diff e1 e2) _) = do
     csv1 <- eval e1
     csv2 <- eval e2
     return (csv1 `diff` csv2)
 
-eval (Intersect e1 e2) = do
+eval (TrackedExpr (Intersect e1 e2) _) = do
     c1 <- eval e1
     c2 <- eval e2
     return (c1 `intersect` c2)
 
-eval (Proj cols expr) = do
+eval (TrackedExpr (Proj cols expr) pos) = do
     csv <- eval expr
-    return (proj (projValEval cols) csv)
+    evaluate (proj (projValEval cols) csv)
+      `catch` (\e -> do
+            let errMsg = "PROJ at char " ++ show pos ++ ": " ++ displayException e 
+            case fromException e of
+                Just (Implementation.ProjectionError msg ) -> throw (ProjectionError errMsg)
+                Nothing -> error errMsg)
 
-eval (Select pred expr) = do
+eval (TrackedExpr (Select pred expr) _) = do
     csv <- eval expr
     return (select (predEval pred) csv)
 
-eval (Join c1 c2 e1 e2) = do
+eval (TrackedExpr (Join c1 c2 e1 e2) _) = do
     csv1 <- eval e1
     csv2 <- eval e2
     return (join c1 c2 csv1 csv2)
 
-eval (Merge e1 e2) = do
+eval (TrackedExpr (Merge e1 e2) _) = do
     csv1 <- eval e1
     csv2 <- eval e2
     return (merge csv1 csv2)
@@ -103,9 +113,9 @@ predEval _ = error "Unsupported predicate"
 -- predEval (EndsWith x pos) = ENDSWITH x pos
 
 
-evaluate :: Expr -> IO ()
-evaluate e1 = do 
-    csvIO <- eval e1
+evaluateCQL :: TrackedExpr -> IO ()
+evaluateCQL e1 = do 
+    csvIO <- eval e1 
     let csv = sortCSV csvIO
     putStrLn (prettyPrintCSV csv)
 

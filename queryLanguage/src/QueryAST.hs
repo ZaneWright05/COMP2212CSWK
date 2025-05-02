@@ -2,27 +2,30 @@ module QueryAST where
 
 import QueryLexer
 
--- 表达式类型
+
+
+
+-- the operators in the query language
 data Expr = Load String           -- LOAD (file.csv)
-          | Union Expr Expr       -- UNION (expr) (expr)
-          | Diff Expr Expr        -- DIFF (expr) (expr)
-          | CartProd Expr Expr    -- CARTPROD (expr) (expr)
-          | Proj [ProjVal] Expr   -- PROJ [projections] (expr)
-          | Select Pred Expr      -- SELECT (pred) (expr)
-          | Join Int Int Expr Expr -- JOIN col1 col2 (expr) (expr)
-          | Merge Expr Expr       -- MERGE (expr) (expr)
-          | Intersect Expr Expr   -- INTERSECT (expr) (expr)
+          | Union TrackedExpr TrackedExpr       -- UNION (expr) (expr)
+          | Diff TrackedExpr TrackedExpr        -- DIFF (expr) (expr)
+          | CartProd TrackedExpr TrackedExpr    -- CARTPROD (expr) (expr)
+          | Proj [ProjVal] TrackedExpr   -- PROJ [projections] (expr)
+          | Select Pred TrackedExpr      -- SELECT (pred) (expr)
+          | Join Int Int TrackedExpr TrackedExpr -- JOIN col1 col2 (expr) (expr)
+          | Merge TrackedExpr TrackedExpr       -- MERGE (expr) (expr)
+          | Intersect TrackedExpr TrackedExpr   -- INTERSECT (expr) (expr)
           deriving (Show)
 
--- 投影值类型
-data ProjVal = Col Int                     -- 列引用
-             | Const String                -- 常量字符串
-             | Concat ProjVal ProjVal -- 连接两个值
-             | Substr Int Int ProjVal -- 子字符串
-             | Condition Pred ProjVal ProjVal -- 条件表达式
+-- types for the projections in PROJ
+data ProjVal = Col Int               
+             | Const String           
+             | Concat ProjVal ProjVal 
+             | Substr Int Int ProjVal 
+             | Condition Pred ProjVal ProjVal 
              deriving (Show)
 
--- 谓词类型
+-- types for the predicates in SELECT
 data Pred = Eql String Int        -- EQL "value" col
           | Neq String Int        -- NEQ "value" col
           | EqCol Int Int         -- EQCOL col1 col2
@@ -45,3 +48,9 @@ data Oper = Greater Int           -- > int
           | OrOp Oper Oper        -- || (oper) (oper)
           | NotOp Oper            -- !(oper)
           deriving (Show)
+
+
+-- store the parsed expression and its line number in the file
+-- for error reporting
+data TrackedExpr = TrackedExpr Expr Int
+  deriving (Show)

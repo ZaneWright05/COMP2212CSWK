@@ -15,8 +15,8 @@ import QueryAST
 %left PROJ SELECT
 
 %token
-  LOAD      { TLOAD _ }
-  UNION     { TUNION _ }
+  LOAD      { TLOAD _}
+  UNION     { TUNION _}
   DIFF      { TDIFF _ }
   CARTPROD  { TCARTPROD _ }
   PROJ      { TPROJ _ }
@@ -37,10 +37,10 @@ import QueryAST
   NOT       { TNOT _}
   EQCOL     { TEQCOL _ }
   NEQCOL    { TNEQCOL _}
-  CONTAINS  { TCONTAINS _ }
---   LENGTH    { TLENGTH $$ }
-  STARTSWITH { TSTARTSWITH _ }
-  ENDSWITH  { TENDSWITH _ }
+--   CONTAINS  { TCONTAINS _ }
+-- --   LENGTH    { TLENGTH $$ }
+--   STARTSWITH { TSTARTSWITH _ }
+--   ENDSWITH  { TENDSWITH _ }
   
 --   '>'       { TGREATER $$ }
 --   '<'       { TLESS $$ }
@@ -65,16 +65,16 @@ import QueryAST
 %%
 
 -- Syntax rules for primary expressions
-Expr : LOAD CSVFILE               { Load $2 }
-     | UNION '(' Expr ')' '(' Expr ')'     { Union $3 $6 }
-     | DIFF '(' Expr ')' '(' Expr ')'      { Diff $3 $6 }
-     | CARTPROD '(' Expr ')' '(' Expr ')'  { CartProd $3 $6 }
-     | PROJ '[' ProjList ']' '(' Expr ')'  { Proj $3 $6 }
-     | SELECT '(' Pred ')' '(' Expr ')'    { Select $3 $6 }
-     | JOIN INT INT '(' Expr ')' '(' Expr ')' { Join $2 $3 $5 $8}
-     | MERGE '(' Expr ')' '(' Expr ')'     { Merge $3 $6 }
-     | INTERSECT '(' Expr ')' '(' Expr ')' { Intersect $3 $6 }
-     | '(' Expr ')'                        { $2 }
+Expr : LOAD CSVFILE                           {TrackedExpr (Load $2) (tokenColumn $1)}
+     | UNION '(' Expr ')' '(' Expr ')'        {TrackedExpr (Union $3 $6) (tokenColumn $1)}
+     | DIFF '(' Expr ')' '(' Expr ')'         {TrackedExpr (Diff $3 $6)  (tokenColumn $1)}
+     | CARTPROD '(' Expr ')' '(' Expr ')'     {TrackedExpr (CartProd $3 $6)  (tokenColumn $1)}
+     | PROJ '[' ProjList ']' '(' Expr ')'     {TrackedExpr (Proj $3 $6) (tokenColumn $1)}
+     | SELECT '(' Pred ')' '(' Expr ')'       {TrackedExpr (Select $3 $6)  (tokenColumn $1)}
+     | JOIN INT INT '(' Expr ')' '(' Expr ')' {TrackedExpr (Join $2 $3 $5 $8)  (tokenColumn $1)}
+     | MERGE '(' Expr ')' '(' Expr ')'        {TrackedExpr (Merge $3 $6)  (tokenColumn $1)}
+     | INTERSECT '(' Expr ')' '(' Expr ')'    {TrackedExpr (Intersect $3 $6)  (tokenColumn $1)}
+     | '(' Expr ')'                           {$2}
 
 -- Projection list syntax rules
 ProjList : ProjVal                         { [$1] }
@@ -95,10 +95,10 @@ Pred : EQL STRING INT                      { Eql $2 $3 }
      | AND '(' Pred ')' '(' Pred ')'       { And $3 $6 }
      | OR '(' Pred ')' '(' Pred ')'        { Or $3 $6 }
      | NOT '(' Pred ')'                    { Not $3 }
-     | CONTAINS STRING INT                 { Contains $2 $3 }
+    --  | CONTAINS STRING INT                 { Contains $2 $3 }
      -- | LENGTH '(' Oper ')' INT             { Length $1 $3 $5 }
-     | STARTSWITH STRING INT               { StartsWith $2 $3 }
-     | ENDSWITH STRING INT                 { EndsWith $2 $3 }
+    --  | STARTSWITH STRING INT               { StartsWith $2 $3 }
+    --  | ENDSWITH STRING INT                 { EndsWith $2 $3 }
      | '(' Pred ')'                        { $2 }
 
 -- Operator syntax rules
@@ -118,6 +118,18 @@ parseError (t:_) = error ("Parse error at " ++ show (tokenPosn t) ++ " : " ++ sh
 -- parseError (t:ts) = error ("Parse error at line:column " ++ (tokenPosn t) ++ " : " ++ (show ts))
 
 -- Main parsing function
-parseExpr :: String -> Expr
+parseExpr :: String -> TrackedExpr
 parseExpr = parse . lexer
+
+tokenColumn :: Token -> Int
+tokenColumn (TLOAD (AlexPn _ _ x)) = x
+tokenColumn (TUNION (AlexPn _ _ x)) = x
+tokenColumn (TDIFF (AlexPn _ _ x)) = x
+tokenColumn (TCARTPROD (AlexPn _ _ x)) = x
+tokenColumn (TPROJ (AlexPn _ _ x)) = x
+tokenColumn (TSELECT (AlexPn _ _ x)) = x
+tokenColumn (TJOIN (AlexPn _ _ x)) = x
+tokenColumn (TMERGE (AlexPn _ _ x)) = x
+tokenColumn (TINTERSECT (AlexPn _ _ x)) = x
+tokenColumn (TLPAREN (AlexPn _ _ x)) = x
 }

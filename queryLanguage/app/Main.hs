@@ -5,6 +5,7 @@ module Main (
 import QueryLexer
 import QueryParser
 import QueryEvaluator
+import Implementation
 
 import System.IO
 import System.Environment
@@ -14,15 +15,11 @@ import Data.List (isSuffixOf)
 import Data.List.Split (endsWith)
 import Data.Maybe
 import Prelude
+-- import Prelude (putStrLn)
+-- import Control.Exception (Exception(displayException))
 
 main :: IO ()
-main =
-  catch main' noParse
-  where
-    noParse :: SomeException -> IO ()
-    noParse e = putStrLn  ("Error: " ++ show e)
-
-main' = do 
+main = do 
   args <- getArgs
   case args of
     [] -> do
@@ -67,10 +64,22 @@ safeHead (a:_) = Just a
 run :: String -> IO ()
 run input = do
   let tokens = alexScanTokens input
-  print tokens
+  -- print tokens
   let parsed = parse tokens
-  print parsed
-  QueryEvaluator.evaluate parsed
+  -- print parsed
+  QueryEvaluator.evaluateCQL parsed `catch` runtimeError
 
 isFile :: String -> Bool
 isFile = isSuffixOf ".cql"
+
+parseError :: SomeException -> IO ()
+parseError = undefined
+
+lexerError :: SomeException -> IO ()
+lexerError = undefined
+
+runtimeError :: SomeException -> IO ()
+runtimeError e = do
+  case fromException e of
+    Just (Implementation.ProjectionError msg) -> putStrLn ("[Runtime Projection Error] " ++ msg)
+    Nothing -> putStrLn ("Runtime Error: " ++ displayException e)

@@ -3,8 +3,15 @@ module Implementation where
 import Data.List.Split (splitOn)
 import Data.List (isPrefixOf, sort, intercalate)
 import Data.List.Split.Internals (build)
-import Debug.Trace (trace)
+import Debug.Trace (trace, traceIO)
 import Data.Maybe (isNothing, fromJust)
+import Control.Exception
+
+data ProjectionError = ProjectionError String
+     deriving (Show)
+instance Exception ProjectionError
+    where
+        displayException (ProjectionError msg) = msg
 
 type CSV = ([[String]], Int)
 
@@ -63,7 +70,8 @@ cartProd (a, aLen)  (b, bLen) = (cartProd' a b, aLen + bLen)
 
 proj :: [PROJVAL] -> CSV -> CSV
 proj cols (lines, len) | isNothing checkedCols = (map (proj' cols) lines, length cols)-- need to check for arity ($x must be less than arity -1)
-                       | otherwise = error ("Column(s) " ++ intercalate ", " (map show (fromJust checkedCols)) ++ " out of bounds for csv size " ++ show len)
+                       | otherwise =
+                        throw (ProjectionError ("Column(s) " ++ intercalate ", " (map show (fromJust checkedCols)) ++ " out of bounds for csv size " ++ show len))
     where
         checkedCols = checkPROJVAL cols len []
         proj' :: [PROJVAL] -> [String] -> [String]
