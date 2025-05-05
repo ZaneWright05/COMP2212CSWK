@@ -1,12 +1,9 @@
 module Implementation where
 
 import Data.List.Split (splitOn)
-import Data.List (isPrefixOf, sort, intercalate)
-import Data.List.Split.Internals (build)
-import Debug.Trace (trace, traceIO)
+import Data.List (sort, intercalate)
 import Data.Maybe (isNothing, fromJust)
 import Control.Exception
-import QueryAST (Expr(Diff, Intersect))
 
 data RunTimeError = ProjectionError String
     | InputError String
@@ -48,16 +45,16 @@ data PROJVAL = COL Int
 
 load :: String -> IO CSV
 load path = do
-        fileContent <-  safeReadFile path 
+        fileContent <- safeReadFile path 
         case fileContent of
-            Left err -> throw (InputError ("Error reading file: " ++ path))
+            Left _ -> throw (InputError ("Error reading file: " ++ path))
             Right content -> do
-                let fileList = filterEmpty ( map (map trim) (splitIntoLists (lines content)))
+                let fileList =  map (map trim) (splitIntoLists (lines content))
                 case safeHead fileList of
-                    Nothing -> throw (InputError "Empty CSV file: " ++ path)
+                    Nothing -> throw (InputError ("Empty CSV file: " ++ path))
                     Just line -> do 
                         let arity = length line
-                        if arity == 0 then throw (InputError "Empty CSV file: " ++ path)
+                        if arity == 0 then throw (InputError ("Empty CSV file: " ++ path))
                         else do
                             let checkedArity = ensureArity fileList arity 1
                             case checkedArity of
@@ -66,11 +63,6 @@ load path = do
 
 safeReadFile :: FilePath -> IO (Either IOException String)
 safeReadFile path = try (readFile path)
-
-filterEmpty :: [[String]] -> [[String]] -- speak to nick about this and check if my output is correct
-filterEmpty [] = []
-filterEmpty (x:xs) | x == [""] = filterEmpty xs
-                    | otherwise = x : filterEmpty xs
 
 splitIntoLists :: [String] -> [[String]]
 splitIntoLists [] = []
@@ -105,10 +97,12 @@ cartProd :: CSV -> CSV -> CSV
 cartProd (a, aLen)  (b, bLen) = (cartProd' a b, aLen + bLen)
     where
         cartProd' [] _ = []
+        cartProd' ([""]:xs) ys = cartProd' xs ys
+        cartProd' xs ([""]:ys) = cartProd' xs ys
         cartProd' (x:xs) ys = map (x ++) ys ++ cartProd' xs ys
 
 proj :: [PROJVAL] -> CSV -> CSV
-proj cols (lines, len) | isNothing checkedCols = (map (proj' cols) lines, length cols)
+proj cols (file, len) | isNothing checkedCols = (map (proj' cols) file, length cols)
                        | otherwise =
                         throw (ProjectionError ("Column(s) " ++ intercalate ", " (map show (fromJust checkedCols)) ++ " out of bounds for csv arity " ++ show len))
     where
@@ -131,15 +125,15 @@ checkPROJVAL (CONDITION cond x y : xs) a acc | isNothing condCheck = checkPROJVA
 evaluateProjection :: PROJVAL -> [String] -> String
 evaluateProjection (COL x) line = line !! x
 evaluateProjection (CONST x) _ = x
-evaluateProjection (CONDITION pred x y) line = if evaluatePred pred line then evaluateProjection x line else evaluateProjection y line
+evaluateProjection (CONDITION predicate x y) line = if evaluatePred predicate line then evaluateProjection x line else evaluateProjection y line
 
 select :: PRED -> CSV -> CSV
 -- need to check if the predicate is valid for the csv
-select pred (lines, a) | isNothing checkedPred = (selected, a)
+select predicate (file, a) | isNothing checkedPred = (selected, a)
                        | otherwise = throw (SelectionError ("Column(s) " ++ intercalate ", " (map show (fromJust checkedPred)) ++ " out of bounds for csv arity " ++ show a))
     where
-        selected = filter (evaluatePred pred) lines
-        checkedPred = checkPred (buildPredIntList pred) a []
+        selected = filter (evaluatePred predicate) file
+        checkedPred = checkPred (buildPredIntList predicate) a []
 
 -- take predicate, value in the row, return true or false
 evaluatePred :: PRED -> [String] -> Bool
@@ -160,8 +154,8 @@ checkPred (x:xs) a ys | x >= a = checkPred xs a (ys ++ [x])
 
 -- extract the columns from the predicate
 buildPredIntList :: PRED -> [Int]
-buildPredIntList (EQL x pos) = [pos]
-buildPredIntList (NEQ x pos) = [pos]
+buildPredIntList (EQL _ pos) = [pos]
+buildPredIntList (NEQ _ pos) = [pos]
 buildPredIntList (EQCOL x y) = [x, y]
 buildPredIntList (NEQCOL x y) = [x, y]
 buildPredIntList (AND x y) = buildPredIntList x ++ buildPredIntList y
@@ -171,9 +165,10 @@ buildPredIntList (NOT x) = buildPredIntList x
 
 -- join two csvs on the given columns (col1 from csv1, col2 from csv2)
 join :: Int -> Int -> CSV -> CSV -> CSV
-join col1 col2 csvA@(a, aLen) csvB@(b, bLen) | col1 < aLen && col2 < bLen = select (EQCOL col1 (aLen + col2)) prod
+join col1 col2 csvA@(_, aLen) csvB@(_, bLen) | col1 < aLen && col2 < bLen = select (EQCOL col1 (aLen + col2)) prod
                                              | col1 >= aLen = throw (JoinError ("Column " ++ show col1 ++ " out of bounds for first CSV with arity " ++ show aLen))
                                              | col2 >= bLen = throw (JoinError ("Column " ++ show col2 ++ " out of bounds for second CSV with arity " ++ show bLen))
+                                             | otherwise = throw (JoinError ("Column " ++ show col1 ++ " out of bounds for first CSV with arity " ++ show aLen ++ " or column " ++ show col2 ++ " out of bounds for second CSV with arity " ++ show bLen))
     where
         prod = cartProd csvA csvB
 
@@ -182,7 +177,7 @@ merge :: CSV -> CSV -> CSV
 merge  a@(_, aLen)  b@(_, bLen)  = proj (COL 0: buildMerge' aLen bLen) (join 0 0 a b) -- no merge errors needed, CSV must be at leat 1 column
 
 buildMerge' :: Int -> Int -> [PROJVAL]
-buildMerge' a b = [CONDITION (EQL "" x) (COL (x + a)) (COL x) | x <- [1..a-1]]
+buildMerge' a _ = [CONDITION (EQL "" x) (COL (x + a)) (COL x) | x <- [1..a-1]]
 
 intersect :: CSV -> CSV -> CSV
 intersect a@(_,aLen) b@(_,bLen) | arityCheck aLen bLen = diff a (diff a b)
@@ -192,7 +187,7 @@ arityCheck :: Int -> Int -> Bool
 arityCheck a b = a == b
 
 sortCSV :: CSV -> [[String]]
-sortCSV (lines, _)  = sort lines
+sortCSV (file, _)  = sort file
 
 trim :: String -> String
 trim = f . f

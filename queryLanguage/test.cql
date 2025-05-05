@@ -1,1 +1,1 @@
-JOIN -10 1 (LOAD A.csv) (LOAD B.csv)
+LOAD A.csv

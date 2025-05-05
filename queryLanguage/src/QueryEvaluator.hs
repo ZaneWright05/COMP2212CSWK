@@ -75,9 +75,7 @@ predEval _ = error "Unsupported predicate"
 evaluateCQL :: TrackedExpr -> IO String
 evaluateCQL e1 = do 
     csvIO <- eval e1
-    -- traceIO (show csvIO)
     let csv = sortCSV csvIO
-    -- traceIO (show csv)
     return (prettyPrintCSV csv)
 
 prettyPrintCSV :: [[String]] -> String
