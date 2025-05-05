@@ -12,6 +12,8 @@ import Control.Exception
 import Data.List (isSuffixOf)
 import Data.Maybe
 import Prelude
+import Data.String (String)
+import Prelude (putStrLn)
 
 main :: IO ()
 main = do 
@@ -38,23 +40,16 @@ safeHead (a:_) = Just a
 run :: String -> IO ()
 run input = do
   let tokens = alexScanTokens input
-  -- print tokens
+  print tokens
   let parsed = parse tokens
-  -- print parsed
-  evaluated <- evaluateCQL parsed `catch` runtimeError
+  evaluated <- evaluateCQL parsed `catch` errorHandler
   putStr evaluated
 
 isFile :: String -> Bool
 isFile = isSuffixOf ".cql"
 
--- parseError :: SomeException -> IO ()
--- parseError = undefined
-
--- lexerError :: SomeException -> IO ()
--- lexerError = undefined
-
-runtimeError :: SomeException -> IO String
-runtimeError e = do
+errorHandler :: SomeException -> IO String
+errorHandler e = do
   let errMsg = case fromException e of
           Just (ProjectionError msg) ->  "[Runtime Projection Error] " ++ msg
           Just (InputError msg) -> "[Runtime Input Error] " ++ msg
@@ -62,7 +57,7 @@ runtimeError e = do
           Just (JoinError msg) ->  "[Runtime Join Error] " ++ msg
           Just (DiffError msg) -> "[Runtime Diff Error] " ++ msg
           Just (UnionError msg) -> "[Runtime Union Error] " ++ msg
-          Just (UntrackedError msg) -> "[Runtime Untracked Error] " ++ msg
           Just (IntersectError msg) -> "[Runtime Intersect Error] " ++ msg
-          Nothing -> "[Runtime Error] " ++ displayException e
+          Just (UntrackedError msg) -> msg
+          Nothing -> displayException e
   return errMsg  -- Return the error message as a String

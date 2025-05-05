@@ -65,7 +65,6 @@ projValEval (Condition predicate x y:xs) =
     case (projValEval[x], projValEval[y]) of
         ([x'], [y']) -> CONDITION (predEval predicate) x' y' : projValEval xs
         _ -> error "Invalid projection value"
-projValEval _ = error "Unsupported projection value"
 
 predEval :: Pred -> PRED
 predEval (Eql x pos) = EQL x pos
@@ -75,7 +74,6 @@ predEval (NeqCol x y) = NEQCOL x y
 predEval (And x y) = AND (predEval x) (predEval y)
 predEval (Or x y) = OR (predEval x) (predEval y)
 predEval (Not x) = NOT (predEval x)
-predEval _ = error "Unsupported predicate"
 
 evaluateCQL :: TrackedExpr -> IO String
 evaluateCQL e1 = do 
@@ -97,4 +95,4 @@ wrapError pos e =
         Just (UnionError msg) -> throw (UnionError ("UNION at char " ++ show pos ++ ": " ++ msg))
         Just (IntersectError msg) -> throw (IntersectError ("INTERSECT at char " ++ show pos ++ ": " ++ msg))
         Just (UntrackedError msg) -> throw (UntrackedError ("UNTRACKED at char " ++ show pos ++ ": " ++ msg))
-        Nothing -> throw (UntrackedError ("Untracked at char" ++ show pos ++ ": "  ++ displayException e))
+        Nothing -> throw (UntrackedError (displayException e))

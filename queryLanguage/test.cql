@@ -1,1 +1,1 @@
-PROJ [10] (LOAD A.csv)
+PROJ [IF  THEN (1) ELSE (0)] (LOAD A.csv)

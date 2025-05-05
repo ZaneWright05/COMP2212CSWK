@@ -47,14 +47,17 @@ tokens :-
   
   -- strings and numbers
   -- string surrounded by single quotes
-  \'[^\']*\'                   { \p s -> TSTRING p (init (drop 1 s)) }  -- remove quotes
+  \'[^\']*\'                    { \p s -> TSTRING p (init (drop 1 s)) }  -- remove quotes
   $digit+                       { \p s -> TINT p (read s) }
   
   -- identifiers 
   $alpha [$alphaNum \.]* \.csv  { \p s -> TCSVFILE p s }
 
+  -- errors either whole token or punctuation
+  [$alpha][$alphaNum \_]*       { \p s -> TERROR p s }
+  .                             { \p s -> TERROR p s }
+
 {
--- define Token types
 data Token = TLOAD AlexPosn | TUNION AlexPosn | TDIFF AlexPosn | TCARTPROD AlexPosn
            | TPROJ AlexPosn | TSELECT AlexPosn | TJOIN AlexPosn | TMERGE AlexPosn | TINTERSECT AlexPosn
            | TIF AlexPosn | TTHEN AlexPosn | TELSE AlexPosn
@@ -65,9 +68,9 @@ data Token = TLOAD AlexPosn | TUNION AlexPosn | TDIFF AlexPosn | TCARTPROD AlexP
            | TSTRING AlexPosn String
            | TINT AlexPosn Int
            | TCSVFILE AlexPosn String
+           | TERROR AlexPosn String
            deriving (Eq, Show)
 
--- help function to have token position
 tokenPosn :: Token -> AlexPosn
 tokenPosn (TLOAD p) = p
 tokenPosn (TUNION p) = p
@@ -96,14 +99,5 @@ tokenPosn (TCOMMA p) = p
 tokenPosn (TSTRING p _) = p
 tokenPosn (TINT p _) = p
 tokenPosn (TCSVFILE p _) = p
-
--- Main lexer function, using alexScanTokens to generate tokens from input strings
-lexer :: String -> [Token]
-lexer = alexScanTokens
-
--- Test functions
-testLexer :: String -> IO ()
-testLexer input = do
-  putStrLn "Lexer output:"
-  print $ lexer input
+tokenPosn (TERROR p _) = p
 }
