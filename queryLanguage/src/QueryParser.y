@@ -120,16 +120,14 @@ parseError (a@(TERROR _ str):_) = errorWithoutStackTrace
      ("[Lexer Error] Unrecognised token " ++ str ++ " at char " ++ show (tokenColumn a) ++ ", maybe you meant " ++ (lDistance str ("",9999) keywords) ++ "?")
 
 -- parsing cases, unclosed parenthesis/brackets
-parseError (a@(TLBRACKET _):(TRBRACKET _):_) = errorWithoutStackTrace
-     ("[Parser Error] Empty projection brackets at char " ++ show (tokenColumn a))
 parseError (a@(TLPAREN _):_) = errorWithoutStackTrace
-     ("[Parser Error] Unclosed left parenthesis at char " ++ show (tokenColumn a))
+     ("[Parser Error] Unclosed/unexpected left parenthesis at char " ++ show (tokenColumn a))
 parseError (a@(TRPAREN _):_) = errorWithoutStackTrace
-     ("[Parser Error] Unclosed right parenthesis at char " ++ show (tokenColumn a))
+     ("[Parser Error] Unclosed/unexpected right parenthesis at char " ++ show (tokenColumn a))
 parseError (a@(TLBRACKET _):_) = errorWithoutStackTrace
-     ("[Parser Error] Unclosed left bracket at char " ++ show (tokenColumn a))
+     ("[Parser Error] Unclosed/unexpected left bracket at char " ++ show (tokenColumn a))
 parseError (a@(TRBRACKET _):_) = errorWithoutStackTrace
-     ("[Parser Error] Unclosed right bracket at char " ++ show (tokenColumn a))
+     ("[Parser Error] Unclosed/unexpected right bracket at char " ++ show (tokenColumn a))
 
 -- general cases, unexpected tokens or syntax errors
 parseError (t:_) = errorWithoutStackTrace

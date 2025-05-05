@@ -1,1 +1,1 @@
-PROJ [IF  THEN (1) ELSE (0)] (LOAD A.csv)
+SELECT (AND (EQL '' 0) ) (LOAD A.csv)
