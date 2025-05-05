@@ -4,6 +4,7 @@ module QueryParser where
 import QueryLexer
 import QueryAST
 import Control.Exception
+import Data.Char (toUpper)
 }
 
 %name parse
@@ -117,7 +118,7 @@ parseError (a@(TERROR _ "\""):_) =  errorWithoutStackTrace
 parseError (a@(TERROR _ "\'"):(TERROR _ _):_) = errorWithoutStackTrace
      ("[Lexer Error] Single quote used at char " ++ show (tokenColumn a) ++ ", please ensure it is closed with another single quote (').")
 parseError (a@(TERROR _ str):_) = errorWithoutStackTrace
-     ("[Lexer Error] Unrecognised token " ++ str ++ " at char " ++ show (tokenColumn a) ++ ", maybe you meant " ++ (lDistance str ("",9999) keywords) ++ "?")
+     ("[Lexer Error] Unrecognised token " ++ str ++ " at char " ++ show (tokenColumn a) ++ ", maybe you meant " ++ (lDistance (map toUpper str) ("",9999) keywords) ++ "?")
 
 -- parsing cases, unclosed parenthesis/brackets
 parseError (a@(TLPAREN _):_) = errorWithoutStackTrace
