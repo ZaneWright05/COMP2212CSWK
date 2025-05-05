@@ -40,7 +40,7 @@ safeHead (a:_) = Just a
 run :: String -> IO ()
 run input = do
   let tokens = alexScanTokens input
-  print tokens
+  -- print tokens
   let parsed = parse tokens
   evaluated <- evaluateCQL parsed `catch` errorHandler
   putStr evaluated
