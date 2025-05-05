@@ -6,12 +6,24 @@ import Data.List.Split.Internals (build)
 import Debug.Trace (trace, traceIO)
 import Data.Maybe (isNothing, fromJust)
 import Control.Exception
+import QueryAST (Expr(Diff))
 
-data ProjectionError = ProjectionError String
-     deriving (Show)
-instance Exception ProjectionError
+data RunTimeError = ProjectionError String
+    | InputError String
+    | SelectionError String
+    | JoinError String
+    | UntrackedError String
+    | DiffError String
+    | UnionError String
+
+    deriving (Show)
+
+instance Exception RunTimeError
     where
+        displayException (InputError msg) = msg
         displayException (ProjectionError msg) = msg
+        displayException (SelectionError msg) = msg
+        displayException (JoinError msg) = msg
 
 type CSV = ([[String]], Int)
 
@@ -34,9 +46,18 @@ load :: String -> IO CSV
 load path = do
         fileContent <- readFile path
         let fileList = filterEmpty ( map (map trim) (splitIntoLists (lines fileContent)))
-        return (fileList, length $ head fileList)
+        case safeHead fileList of
+            Nothing -> throw (InputError "Empty CSV file")
+            Just line -> do 
+                let arity = length line
+                if arity == 0 then throw (InputError "Empty CSV file")
+                else do
+                    let checkedArity = ensureArity fileList arity 1
+                    case checkedArity of
+                        Nothing -> return (fileList, arity)
+                        Just pos -> throw (InputError ("CSV file has inconsistent number of columns. Issue at line: " ++ show pos))
 
-filterEmpty :: [[String]] -> [[String]]
+filterEmpty :: [[String]] -> [[String]] -- speak to nick about this and check if my output is correct
 filterEmpty [] = []
 filterEmpty (x:xs) | x == [""] = filterEmpty xs
                     | otherwise = x : filterEmpty xs
@@ -47,6 +68,15 @@ splitIntoLists (x:xs) =
     let z = splitOn "," x
         zs = splitIntoLists xs
     in z : zs
+
+ensureArity :: [[String]] -> Int -> Int -> Maybe Int
+ensureArity [] _ _ = Nothing
+ensureArity (x:xs) a pos | a == length x = ensureArity xs a (pos + 1)
+                         | otherwise = Just pos
+
+safeHead :: [a] -> Maybe a
+safeHead [] = Nothing
+safeHead (x:_) = Just x
 
 union :: CSV -> CSV -> CSV
 union (a, aLen) (b, bLen) | arityCheck aLen bLen = (a ++ b, aLen)
@@ -65,13 +95,12 @@ cartProd :: CSV -> CSV -> CSV
 cartProd (a, aLen)  (b, bLen) = (cartProd' a b, aLen + bLen)
     where
         cartProd' [] _ = []
-        cartProd' (x:xs) ys = trace ("x: " ++ show x ++ ", ys: " ++ show ys) $
-            map (x ++) ys ++ cartProd' xs ys
+        cartProd' (x:xs) ys = map (x ++) ys ++ cartProd' xs ys
 
 proj :: [PROJVAL] -> CSV -> CSV
-proj cols (lines, len) | isNothing checkedCols = (map (proj' cols) lines, length cols)-- need to check for arity ($x must be less than arity -1)
+proj cols (lines, len) | isNothing checkedCols = (map (proj' cols) lines, length cols)
                        | otherwise =
-                        throw (ProjectionError ("Column(s) " ++ intercalate ", " (map show (fromJust checkedCols)) ++ " out of bounds for csv size " ++ show len))
+                        throw (ProjectionError ("Column(s) " ++ intercalate ", " (map show (fromJust checkedCols)) ++ " out of bounds for csv arity " ++ show len))
     where
         checkedCols = checkPROJVAL cols len []
         proj' :: [PROJVAL] -> [String] -> [String]
@@ -81,7 +110,7 @@ proj cols (lines, len) | isNothing checkedCols = (map (proj' cols) lines, length
 checkPROJVAL :: [PROJVAL] -> Int -> [Int] -> Maybe [Int]
 checkPROJVAL [] _ acc | null acc          = Nothing
                       | otherwise         = Just acc
-checkPROJVAL (COL x : xs) a acc | x > a || x < -1 = checkPROJVAL xs a (x:acc)
+checkPROJVAL (COL x : xs) a acc | x >= a || x < 0 = checkPROJVAL xs a (x:acc)
                                 | otherwise = checkPROJVAL xs a acc
 checkPROJVAL (CONST _ : xs) a acc         = checkPROJVAL xs a acc
 checkPROJVAL (CONDITION _ x y : xs) a acc = checkPROJVAL (x:y:xs) a acc
@@ -92,9 +121,12 @@ evaluateProjection (CONST x) _ = x
 evaluateProjection (CONDITION pred x y) line = if evaluatePred pred line then evaluateProjection x line else evaluateProjection y line
 
 select :: PRED -> CSV -> CSV
-select pred (lines, a) = (selected, a)
+-- need to check if the predicate is valid for the csv
+select pred (lines, a) | isNothing checkedPred = (selected, a)
+                       | otherwise = throw (SelectionError ("Column(s) " ++ intercalate ", " (map show (fromJust checkedPred)) ++ " out of bounds for csv arity " ++ show a))
     where
         selected = filter (evaluatePred pred) lines
+        checkedPred = checkPred (buildPredIntList pred) a []
 
 -- take predicate, value in the row, return true or false
 evaluatePred :: PRED -> [String] -> Bool
@@ -105,12 +137,30 @@ evaluatePred (NEQCOL x y) row = row !! x /= row !! y
 evaluatePred (AND x y) z = evaluatePred x z && evaluatePred y z
 evaluatePred (OR x y) z = evaluatePred x z || evaluatePred y z
 evaluatePred (NOT x) y = not $ evaluatePred x y
--- evaluatePred (Col x) row = x < length row
+
+-- check if the predicate is valid for the csv
+checkPred :: [Int] -> Int -> [Int] -> Maybe [Int]
+checkPred [] _ [] = Nothing
+checkPred [] _ ys = Just ys
+checkPred (x:xs) a ys | x >= a = checkPred xs a (ys ++ [x])
+                      | otherwise = checkPred xs a ys
+
+-- extract the columns from the predicate
+buildPredIntList :: PRED -> [Int]
+buildPredIntList (EQL x pos) = [pos]
+buildPredIntList (NEQ x pos) = [pos]
+buildPredIntList (EQCOL x y) = [x, y]
+buildPredIntList (NEQCOL x y) = [x, y]
+buildPredIntList (AND x y) = buildPredIntList x ++ buildPredIntList y
+buildPredIntList (OR x y) = buildPredIntList x ++ buildPredIntList y
+buildPredIntList (NOT x) = buildPredIntList x
 
 
 -- join two csvs on the given columns (col1 from csv1, col2 from csv2)
 join :: Int -> Int -> CSV -> CSV -> CSV
-join col1 col2 csvA@(a, aLen) csvB@(b, bLen) = select (EQCOL col1 (aLen + col2)) prod
+join col1 col2 csvA@(a, aLen) csvB@(b, bLen) | col1 < aLen && col2 < bLen = select (EQCOL col1 (aLen + col2)) prod
+                                             | col1 >= aLen = throw (JoinError ("Column " ++ show col1 ++ " out of bounds for first CSV with arity " ++ show aLen))
+                                             | col2 >= bLen = throw (JoinError ("Column " ++ show col2 ++ " out of bounds for second CSV with arity " ++ show bLen))
     where
         prod = cartProd csvA csvB
 
@@ -119,7 +169,7 @@ merge :: CSV -> CSV -> CSV
 merge  a@(_, aLen)  b@(_, bLen)  = proj (COL 0: buildMerge' aLen bLen) (join 0 0 a b)
 
 buildMerge' :: Int -> Int -> [PROJVAL]
-buildMerge' a b = [CONDITION (EQL "" x) (COL (x + b)) (COL x) | x <- [1..a-1]]
+buildMerge' a b = [CONDITION (EQL "" x) (COL (x + a)) (COL x) | x <- [1..a-1]]
 
 intersect :: CSV -> CSV -> CSV
 intersect a b = diff a (diff a b)

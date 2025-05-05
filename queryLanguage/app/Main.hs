@@ -5,14 +5,12 @@ module Main (
 import QueryLexer
 import QueryParser
 import QueryEvaluator
-import Implementation
+import Implementation(RunTimeError(..))
 
 import System.IO
 import System.Environment
 import Control.Exception
-import Data.Bool (Bool)
 import Data.List (isSuffixOf)
-import Data.List.Split (endsWith)
 import Data.Maybe
 import Prelude
 -- import Prelude (putStrLn)
@@ -72,14 +70,20 @@ run input = do
 isFile :: String -> Bool
 isFile = isSuffixOf ".cql"
 
-parseError :: SomeException -> IO ()
-parseError = undefined
+-- parseError :: SomeException -> IO ()
+-- parseError = undefined
 
-lexerError :: SomeException -> IO ()
-lexerError = undefined
+-- lexerError :: SomeException -> IO ()
+-- lexerError = undefined
 
 runtimeError :: SomeException -> IO ()
 runtimeError e = do
   case fromException e of
-    Just (Implementation.ProjectionError msg) -> putStrLn ("[Runtime Projection Error] " ++ msg)
-    Nothing -> putStrLn ("Runtime Error: " ++ displayException e)
+    Just (ProjectionError msg) -> putStrLn ("[Runtime Projection Error] " ++ msg)
+    Just (InputError msg) -> putStrLn ("[Runtime Input Error] " ++ msg)
+    Just (SelectionError msg) -> putStrLn ("[Runtime Selection Error] " ++ msg)
+    Just (JoinError msg) -> putStrLn ("[Runtime Join Error] " ++ msg)
+    Just (DiffError msg) -> putStrLn ("[Runtime Diff Error] " ++ msg)
+    Just (UnionError msg) -> putStrLn ("[Runtime Union Error] " ++ msg)
+    Just (UntrackedError msg) -> putStrLn ("[Runtime Untracked Error] " ++ msg)
+    Nothing -> putStrLn ("[Runtime Error] " ++ displayException e)
