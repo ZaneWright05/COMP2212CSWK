@@ -1,4 +1,21 @@
-module Implementation where
+module Implementation (
+    CSV
+  , PRED(..)
+  , PROJVAL(..)
+  , RunTimeError(..)
+  , load
+  , union
+  , diff
+  , cartProd
+  , proj
+  , select
+  , join
+  , merge
+  , intersect
+  , sortCSV
+  , trim
+)
+where 
 
 import Data.List.Split (splitOn)
 import Data.List (sort, intercalate)

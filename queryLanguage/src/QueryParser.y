@@ -9,7 +9,6 @@ import QueryAST
 %tokentype { Token }
 %error { parseError }
 
--- Define operator precedence
 %left UNION DIFF INTERSECT
 %left CARTPROD JOIN MERGE
 %left PROJ SELECT
@@ -24,12 +23,9 @@ import QueryAST
   JOIN      { TJOIN _ }
   MERGE     { TMERGE _ }
   INTERSECT { TINTERSECT _ }
-  CONCAT    { TCONCAT _ }
-  SUBSTR    { TSUBSTR _ }
   IF        { TIF _ }
   THEN      { TTHEN _ }
   ELSE      { TELSE _ }
-  
   EQL       { TEQL _ }
   NEQ       { TNEQ _ }
   AND       { TAND _ }
@@ -37,30 +33,14 @@ import QueryAST
   NOT       { TNOT _}
   EQCOL     { TEQCOL _ }
   NEQCOL    { TNEQCOL _}
---   CONTAINS  { TCONTAINS _ }
--- --   LENGTH    { TLENGTH $$ }
---   STARTSWITH { TSTARTSWITH _ }
---   ENDSWITH  { TENDSWITH _ }
-  
---   '>'       { TGREATER $$ }
---   '<'       { TLESS $$ }
---   '=='      { TEQUAL $$ }
---   '!='      { TNOTEQUAL $$ }
---   '&&'      { TAND_OP $$ }
---   '||'      { TOR_OP $$ }
---   '!'       { TNOT_OP $$ }
-  
   '('       { TLPAREN _}
   ')'       { TRPAREN _}
   '['       { TLBRACKET _ }
   ']'       { TRBRACKET _ }
   ','       { TCOMMA _}
---   '.'       { TDOT $$ }
-  
   STRING    { TSTRING _ $$ }
   INT       { TINT _ $$ }
   CSVFILE   { TCSVFILE _ $$ }
---   ID        { TID $$ $$ }
 
 %%
 
@@ -81,10 +61,8 @@ ProjList : ProjVal                         { [$1] }
          | ProjVal ',' ProjList            { $1 : $3 }
 
 -- Projection value syntax rules
-ProjVal : INT                              { Col $1 }
-        | STRING                           { Const $1 }
-        | CONCAT '(' ProjVal ')' '(' ProjVal ')' { Concat $3 $6 }
-        | SUBSTR INT INT '(' ProjVal ')' { Substr $2 $3 $5}
+ProjVal : INT                                                       { Col $1 }
+        | STRING                                                    { Const $1 }
         | IF '(' Pred ')' THEN '(' ProjVal ')' ELSE '(' ProjVal ')' { Condition $3 $7 $11 }
 
 -- Predicate syntax rules
@@ -95,27 +73,14 @@ Pred : EQL STRING INT                      { Eql $2 $3 }
      | AND '(' Pred ')' '(' Pred ')'       { And $3 $6 }
      | OR '(' Pred ')' '(' Pred ')'        { Or $3 $6 }
      | NOT '(' Pred ')'                    { Not $3 }
-    --  | CONTAINS STRING INT                 { Contains $2 $3 }
-     -- | LENGTH '(' Oper ')' INT             { Length $1 $3 $5 }
-    --  | STARTSWITH STRING INT               { StartsWith $2 $3 }
-    --  | ENDSWITH STRING INT                 { EndsWith $2 $3 }
      | '(' Pred ')'                        { $2 }
 
--- Operator syntax rules
--- Oper : '>' INT                             { Greater $1 $2 }
---      | '<' INT                             { Less $1 $2 }
---      | '==' INT                            { Equal $1 $2 }
---      | '!=' INT                            { NotEqual $1 $2 }
---      | '&&' '(' Oper ')' '(' Oper ')'      { AndOp $1 $3 $6 }
---      | '||' '(' Oper ')' '(' Oper ')'      { OrOp $1 $3 $6 }
---      | '!' '(' Oper ')'                    { NotOp $1 $3 }
 
 {
 -- Error handling function
 parseError :: [Token] -> a
 parseError [] = error "Unknown error"
 parseError (t:_) = error ("Parse error at " ++ show (tokenPosn t) ++ " : " ++ show t)
--- parseError (t:ts) = error ("Parse error at line:column " ++ (tokenPosn t) ++ " : " ++ (show ts))
 
 -- Main parsing function
 parseExpr :: String -> TrackedExpr

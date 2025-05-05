@@ -1,1 +1,1 @@
-LOAD A.csv
+PROJ [10] (LOAD A.csv)

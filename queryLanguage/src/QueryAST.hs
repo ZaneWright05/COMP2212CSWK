@@ -1,9 +1,5 @@
 module QueryAST where
 
-import QueryLexer
-
-
-
 
 -- the operators in the query language
 data Expr = Load String           -- LOAD (file.csv)
@@ -19,9 +15,7 @@ data Expr = Load String           -- LOAD (file.csv)
 
 -- types for the projections in PROJ
 data ProjVal = Col Int               
-             | Const String           
-             | Concat ProjVal ProjVal 
-             | Substr Int Int ProjVal 
+             | Const String
              | Condition Pred ProjVal ProjVal 
              deriving (Show)
 
@@ -33,22 +27,7 @@ data Pred = Eql String Int        -- EQL "value" col
           | And Pred Pred         -- AND (pred) (pred)
           | Or Pred Pred          -- OR (pred) (pred)
           | Not Pred              -- NOT (pred)
-          | Contains String Int   -- CONTAINS "value" col
-          | Length Oper Int       -- LENGTH (oper) col
-          | StartsWith String Int -- STARTSWITH "value" col
-          | EndsWith String Int   -- ENDSWITH "value" col
           deriving (Show)
-
--- 操作符类型
-data Oper = Greater Int           -- > int
-          | Less Int              -- < int
-          | Equal Int             -- == int
-          | NotEqual Int          -- != int
-          | AndOp Oper Oper       -- && (oper) (oper)
-          | OrOp Oper Oper        -- || (oper) (oper)
-          | NotOp Oper            -- !(oper)
-          deriving (Show)
-
 
 -- store the parsed expression and its line number in the file
 -- for error reporting

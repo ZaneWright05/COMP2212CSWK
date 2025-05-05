@@ -5,7 +5,6 @@ module Main (
 import QueryLexer
 import QueryParser
 import QueryEvaluator
-import Implementation(RunTimeError(..))
 
 import System.IO
 import System.Environment
@@ -13,10 +12,6 @@ import Control.Exception
 import Data.List (isSuffixOf)
 import Data.Maybe
 import Prelude
-import QueryEvaluator (eval)
-import Data.String (String)
--- import Prelude (putStrLn)
--- import Control.Exception (Exception(displayException))
 
 main :: IO ()
 main = do 
