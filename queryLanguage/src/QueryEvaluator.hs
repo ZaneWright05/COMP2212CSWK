@@ -7,6 +7,8 @@ import Control.Exception
 import GHC.IO.Exception (IOErrorType(UserError))
 import Control.Exception (Exception(displayException), SomeException, throw, evaluate)
 import Implementation (RunTimeError(InputError))
+import GHC.Base (SPEC)
+import Data.String (String)
 -- import Control.Exception (SomeException(SomeException))
 -- import Implementation (ProjectionError(ProjectionError))
 
@@ -70,13 +72,13 @@ predEval (Or x y) = OR (predEval x) (predEval y)
 predEval (Not x) = NOT (predEval x)
 predEval _ = error "Unsupported predicate"
 
-evaluateCQL :: TrackedExpr -> IO ()
+evaluateCQL :: TrackedExpr -> IO String
 evaluateCQL e1 = do 
     csvIO <- eval e1
     -- traceIO (show csvIO)
     let csv = sortCSV csvIO
     -- traceIO (show csv)
-    putStrLn (prettyPrintCSV csv)
+    return (prettyPrintCSV csv)
 
 prettyPrintCSV :: [[String]] -> String
 prettyPrintCSV = unlines . map (intercalate ",")
@@ -88,4 +90,8 @@ wrapError pos e =
         Just (InputError msg) -> throw (InputError ("LOAD at char " ++ show pos ++ ": " ++ displayException e))
         Just (SelectionError msg) -> throw (SelectionError ("SELECT at char " ++ show pos ++ ": " ++ displayException e))
         Just (JoinError msg) -> throw (JoinError ("JOIN at char " ++ show pos ++ ": " ++ displayException e))
+        Just (DiffError msg) -> throw (DiffError ("DIFF at char " ++ show pos ++ ": " ++ displayException e))
+        Just (UnionError msg) -> throw (UnionError ("UNION at char " ++ show pos ++ ": " ++ displayException e))
+        Just (IntersectError msg) -> throw (IntersectError ("INTERSECT at char " ++ show pos ++ ": " ++ displayException e))
+        Just (UntrackedError msg) -> throw (UntrackedError ("UNTRACKED at char " ++ show pos ++ ": " ++ displayException e))
         Nothing -> throw (UntrackedError ("Untracked at char" ++ show pos ++ ": "  ++ displayException e))

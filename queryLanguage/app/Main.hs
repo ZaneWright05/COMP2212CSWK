@@ -13,6 +13,8 @@ import Control.Exception
 import Data.List (isSuffixOf)
 import Data.Maybe
 import Prelude
+import QueryEvaluator (eval)
+import Data.String (String)
 -- import Prelude (putStrLn)
 -- import Control.Exception (Exception(displayException))
 
@@ -34,27 +36,6 @@ main = do
         else do
           putStrLn "Error: Invalid argument. Please provide a .cql file."
 
-      -- if isFile x
-      --   then do
-      --     content <- readFile x
-      --     let linesOfFile = lines content
-      --     mapM_ processLine linesOfFile
-      --   else do
-      --     processLine x
---   print "Enter a query expression or .cql file name:"
---   input <- getLine
---   line <- if isFile input
---     then do
---       content <- readFile input
---       return  (head (lines content))
---     else do 
---       return input
---   let tokens = alexScanTokens line
---   print tokens
---   let parsed = parse tokens
---   print parsed
---   QueryEvaluator.evaluate parsed
-
 safeHead :: [a] -> Maybe a
 safeHead [] = Nothing
 safeHead (a:_) = Just a
@@ -65,7 +46,8 @@ run input = do
   -- print tokens
   let parsed = parse tokens
   -- print parsed
-  QueryEvaluator.evaluateCQL parsed `catch` runtimeError
+  evaluated <- evaluateCQL parsed `catch` runtimeError
+  putStr evaluated
 
 isFile :: String -> Bool
 isFile = isSuffixOf ".cql"
@@ -76,14 +58,16 @@ isFile = isSuffixOf ".cql"
 -- lexerError :: SomeException -> IO ()
 -- lexerError = undefined
 
-runtimeError :: SomeException -> IO ()
+runtimeError :: SomeException -> IO String
 runtimeError e = do
-  case fromException e of
-    Just (ProjectionError msg) -> putStrLn ("[Runtime Projection Error] " ++ msg)
-    Just (InputError msg) -> putStrLn ("[Runtime Input Error] " ++ msg)
-    Just (SelectionError msg) -> putStrLn ("[Runtime Selection Error] " ++ msg)
-    Just (JoinError msg) -> putStrLn ("[Runtime Join Error] " ++ msg)
-    Just (DiffError msg) -> putStrLn ("[Runtime Diff Error] " ++ msg)
-    Just (UnionError msg) -> putStrLn ("[Runtime Union Error] " ++ msg)
-    Just (UntrackedError msg) -> putStrLn ("[Runtime Untracked Error] " ++ msg)
-    Nothing -> putStrLn ("[Runtime Error] " ++ displayException e)
+  let errMsg = case fromException e of
+          Just (ProjectionError msg) ->  "[Runtime Projection Error] " ++ msg
+          Just (InputError msg) -> "[Runtime Input Error] " ++ msg
+          Just (SelectionError msg) ->  "[Runtime Selection Error] " ++ msg
+          Just (JoinError msg) ->  "[Runtime Join Error] " ++ msg
+          Just (DiffError msg) -> "[Runtime Diff Error] " ++ msg
+          Just (UnionError msg) -> "[Runtime Union Error] " ++ msg
+          Just (UntrackedError msg) -> "[Runtime Untracked Error] " ++ msg
+          Just (IntersectError msg) -> "[Runtime Intersect Error] " ++ msg
+          Nothing -> "[Runtime Error] " ++ displayException e
+  return errMsg  -- Return the error message as a String

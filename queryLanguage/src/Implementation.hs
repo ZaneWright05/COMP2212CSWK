@@ -6,7 +6,7 @@ import Data.List.Split.Internals (build)
 import Debug.Trace (trace, traceIO)
 import Data.Maybe (isNothing, fromJust)
 import Control.Exception
-import QueryAST (Expr(Diff))
+import QueryAST (Expr(Diff, Intersect))
 
 data RunTimeError = ProjectionError String
     | InputError String
@@ -15,7 +15,7 @@ data RunTimeError = ProjectionError String
     | UntrackedError String
     | DiffError String
     | UnionError String
-
+    | IntersectError String
     deriving (Show)
 
 instance Exception RunTimeError
@@ -24,6 +24,10 @@ instance Exception RunTimeError
         displayException (ProjectionError msg) = msg
         displayException (SelectionError msg) = msg
         displayException (JoinError msg) = msg
+        displayException (UntrackedError msg) = msg
+        displayException (DiffError msg) = msg
+        displayException (UnionError msg) = msg
+        displayException (IntersectError msg) = msg
 
 type CSV = ([[String]], Int)
 
@@ -44,18 +48,24 @@ data PROJVAL = COL Int
 
 load :: String -> IO CSV
 load path = do
-        fileContent <- readFile path
-        let fileList = filterEmpty ( map (map trim) (splitIntoLists (lines fileContent)))
-        case safeHead fileList of
-            Nothing -> throw (InputError "Empty CSV file")
-            Just line -> do 
-                let arity = length line
-                if arity == 0 then throw (InputError "Empty CSV file")
-                else do
-                    let checkedArity = ensureArity fileList arity 1
-                    case checkedArity of
-                        Nothing -> return (fileList, arity)
-                        Just pos -> throw (InputError ("CSV file has inconsistent number of columns. Issue at line: " ++ show pos))
+        fileContent <-  safeReadFile path 
+        case fileContent of
+            Left err -> throw (InputError ("Error reading file: " ++ path))
+            Right content -> do
+                let fileList = filterEmpty ( map (map trim) (splitIntoLists (lines content)))
+                case safeHead fileList of
+                    Nothing -> throw (InputError "Empty CSV file: " ++ path)
+                    Just line -> do 
+                        let arity = length line
+                        if arity == 0 then throw (InputError "Empty CSV file: " ++ path)
+                        else do
+                            let checkedArity = ensureArity fileList arity 1
+                            case checkedArity of
+                                Nothing -> return (fileList, arity)
+                                Just pos -> throw (InputError ("CSV file \""++ path ++"\" has inconsistent number of columns. Issue at line: " ++ show pos))
+
+safeReadFile :: FilePath -> IO (Either IOException String)
+safeReadFile path = try (readFile path)
 
 filterEmpty :: [[String]] -> [[String]] -- speak to nick about this and check if my output is correct
 filterEmpty [] = []
@@ -80,11 +90,11 @@ safeHead (x:_) = Just x
 
 union :: CSV -> CSV -> CSV
 union (a, aLen) (b, bLen) | arityCheck aLen bLen = (a ++ b, aLen)
-                          | otherwise = error "The number of columns in the two CSVs are not equal"
+                          | otherwise = throw (UnionError "The number of columns in the two CSVs are not equal")
 
 diff :: CSV -> CSV -> CSV
 diff (a, aLen) (b, bLen) | arityCheck aLen bLen =  (a `diff'` b, aLen)
-                         | otherwise = error "The number of columns in the two CSVs are not equal"
+                         | otherwise = throw (DiffError "The number of columns in the two CSVs are not equal")
     where
         diff' :: [[String]] -> [[String]] -> [[String]]
         diff' [] _ = []
@@ -113,7 +123,10 @@ checkPROJVAL [] _ acc | null acc          = Nothing
 checkPROJVAL (COL x : xs) a acc | x >= a || x < 0 = checkPROJVAL xs a (x:acc)
                                 | otherwise = checkPROJVAL xs a acc
 checkPROJVAL (CONST _ : xs) a acc         = checkPROJVAL xs a acc
-checkPROJVAL (CONDITION _ x y : xs) a acc = checkPROJVAL (x:y:xs) a acc
+checkPROJVAL (CONDITION cond x y : xs) a acc | isNothing condCheck = checkPROJVAL (x:y:xs) a acc
+                                             | otherwise = throw (ProjectionError ("Conditional predicate contains out of bound column(s) " ++ intercalate ", " (map show (fromJust condCheck)) ++ " for csv arity " ++ show a))
+    where
+        condCheck = checkPred (buildPredIntList cond) a []
 
 evaluateProjection :: PROJVAL -> [String] -> String
 evaluateProjection (COL x) line = line !! x
@@ -166,13 +179,14 @@ join col1 col2 csvA@(a, aLen) csvB@(b, bLen) | col1 < aLen && col2 < bLen = sele
 
 
 merge :: CSV -> CSV -> CSV
-merge  a@(_, aLen)  b@(_, bLen)  = proj (COL 0: buildMerge' aLen bLen) (join 0 0 a b)
+merge  a@(_, aLen)  b@(_, bLen)  = proj (COL 0: buildMerge' aLen bLen) (join 0 0 a b) -- no merge errors needed, CSV must be at leat 1 column
 
 buildMerge' :: Int -> Int -> [PROJVAL]
 buildMerge' a b = [CONDITION (EQL "" x) (COL (x + a)) (COL x) | x <- [1..a-1]]
 
 intersect :: CSV -> CSV -> CSV
-intersect a b = diff a (diff a b)
+intersect a@(_,aLen) b@(_,bLen) | arityCheck aLen bLen = diff a (diff a b)
+                          | otherwise = throw (IntersectError ("Column " ++ show aLen ++ " out of bounds for first CSV with arity " ++ show aLen))
 
 arityCheck :: Int -> Int -> Bool
 arityCheck a b = a == b

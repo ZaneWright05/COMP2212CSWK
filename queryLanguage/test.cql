@@ -1,1 +1,1 @@
-SELECT (EQL '' 10) (LOAD A.csv)
+JOIN -10 1 (LOAD A.csv) (LOAD B.csv)
