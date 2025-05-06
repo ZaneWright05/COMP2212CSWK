@@ -110,9 +110,8 @@ Pred : EQL STRING INT                      { Eql $2 $3 }
 parseError :: [Token] -> a
 parseError [] = error "[Lexer Error] Empty token list."
 parseError (a@(TERROR _ "\""):(TCSVFILE _ _):(TERROR _ "\""):_) =  errorWithoutStackTrace
-
--- lexical cases, wrong/unclosed quotes or unrecognised tokens 
      ("[Lexer Error] Double quotes surrounding the CSV file name at char " ++ show (tokenColumn a) ++ " please remove them.")
+-- lexical cases, wrong/unclosed quotes or unrecognised tokens 
 parseError (a@(TERROR _ "\""):_) =  errorWithoutStackTrace 
      ("[Lexer Error] Double quotes used at char " ++ show (tokenColumn a) ++ ", if surrounding a string constant please replace with single quotes (')." )
 parseError (a@(TERROR _ "\'"):(TERROR _ _):_) = errorWithoutStackTrace

@@ -68,7 +68,7 @@ data Token = TLOAD AlexPosn | TUNION AlexPosn | TDIFF AlexPosn | TCARTPROD AlexP
            | TSTRING AlexPosn String
            | TINT AlexPosn Int
            | TCSVFILE AlexPosn String
-           | TERROR AlexPosn String
+           | TERROR AlexPosn String -- an error token, which is caught in the parser
            deriving (Eq, Show)
 
 tokenPosn :: Token -> AlexPosn

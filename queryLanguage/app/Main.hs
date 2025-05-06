@@ -13,7 +13,6 @@ import Data.List (isSuffixOf)
 import Data.Maybe
 import Prelude
 import Data.String (String)
-import Prelude (putStrLn)
 
 main :: IO ()
 main = do 

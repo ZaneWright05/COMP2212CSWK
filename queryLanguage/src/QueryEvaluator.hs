@@ -82,7 +82,7 @@ evaluateCQL e1 = do
     return (prettyPrintCSV csv)
 
 prettyPrintCSV :: [[String]] -> String
-prettyPrintCSV = unlines . map (intercalate ",")
+prettyPrintCSV = intercalate "\n" . map (intercalate ",")
 
 wrapError :: Int -> SomeException -> SomeException
 wrapError pos e =
@@ -95,4 +95,4 @@ wrapError pos e =
         Just (UnionError msg) -> throw (UnionError ("UNION at char " ++ show pos ++ ": " ++ msg))
         Just (IntersectError msg) -> throw (IntersectError ("INTERSECT at char " ++ show pos ++ ": " ++ msg))
         Just (UntrackedError msg) -> throw (UntrackedError ("UNTRACKED at char " ++ show pos ++ ": " ++ msg))
-        Nothing -> throw (UntrackedError (displayException e))
+        Nothing -> throw (UntrackedError (displayException e)) -- this catches errors thrown by parser or lexer

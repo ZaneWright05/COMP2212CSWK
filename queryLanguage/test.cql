@@ -1,1 +1,1 @@
-SELECT (AND (EQL '' 0) ) (LOAD A.csv)
+SELErT (and (EQL '' 7) ) (LOAD A.csv)
