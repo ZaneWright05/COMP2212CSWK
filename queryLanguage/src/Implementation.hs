@@ -15,7 +15,7 @@ module Implementation (
   , sortCSV
   , trim
 )
-where 
+where
 
 import Data.List.Split (splitOn)
 import Data.List (sort, intercalate)
@@ -62,21 +62,16 @@ data PROJVAL = COL Int
 
 load :: String -> IO CSV
 load path = do
-        fileContent <- safeReadFile path 
+        fileContent <- safeReadFile path
         case fileContent of
             Left _ -> throw (InputError ("Error reading file: " ++ path))
             Right content -> do
                 let fileList =  map (map trim) (splitIntoLists (lines content))
-                case safeHead fileList of
-                    Nothing -> throw (InputError ("Empty CSV file: " ++ path))
-                    Just line -> do 
-                        let arity = length line
-                        if arity == 0 then throw (InputError ("Empty CSV file: " ++ path))
-                        else do
-                            let checkedArity = ensureArity fileList arity 1
-                            case checkedArity of
-                                Nothing -> return (fileList, arity)
-                                Just pos -> throw (InputError ("CSV file \""++ path ++"\" has inconsistent number of columns. Issue at line: " ++ show pos))
+                let arity  = maybe 0 length (safeHead fileList)
+                let checkedArity = ensureArity fileList arity 1
+                case checkedArity of
+                    Nothing -> return (fileList, arity)
+                    Just pos -> throw (InputError ("CSV file \""++ path ++"\" has inconsistent number of columns. Issue at line: " ++ show pos))
 
 safeReadFile :: FilePath -> IO (Either IOException String)
 safeReadFile path = try (readFile path)

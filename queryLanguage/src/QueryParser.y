@@ -75,33 +75,33 @@ ProjVal : INT                                                    { Col $1 }
 
 -- Predicate syntax rules
 Pred : EQL STRING INT                      { Eql $2 $3 }
-     | EQL INT STRING                      { errorWithoutStackTrace ("[Parser Error] EQL at "++ show (tokenColumn $1) ++" should be used with STRING INT ")}
-     | EQL INT INT                         { errorWithoutStackTrace ("[Parser Error] EQL at "++ show (tokenColumn $1) ++" should be used with STRING INT ")}
-     | EQL STRING STRING                   { errorWithoutStackTrace ("[Parser Error] EQL at "++ show (tokenColumn $1) ++" should be used with STRING INT ")}
+     | EQL INT STRING                      { errorWithoutStackTrace ("[Parser Error] EQL at char "++ show (tokenColumn $1) ++" should be used with STRING INT ")}
+     | EQL INT INT                         { errorWithoutStackTrace ("[Parser Error] EQL at char "++ show (tokenColumn $1) ++" should be used with STRING INT ")}
+     | EQL STRING STRING                   { errorWithoutStackTrace ("[Parser Error] EQL at char "++ show (tokenColumn $1) ++" should be used with STRING INT ")}
      
      | NEQ STRING INT                      { Neq $2 $3 }
-     | NEQ INT STRING                      { errorWithoutStackTrace ("[Parser Error] NEQ at "++ show (tokenColumn $1) ++" should be used with STRING INT ")}
-     | NEQ INT INT                         { errorWithoutStackTrace ("[Parser Error] NEQ at "++ show (tokenColumn $1) ++" should be used with STRING INT ")}
-     | NEQ STRING STRING                   { errorWithoutStackTrace ("[Parser Error] NEQ at "++ show (tokenColumn $1) ++" should be used with STRING INT ")}
+     | NEQ INT STRING                      { errorWithoutStackTrace ("[Parser Error] NEQ at char "++ show (tokenColumn $1) ++" should be used with STRING INT ")}
+     | NEQ INT INT                         { errorWithoutStackTrace ("[Parser Error] NEQ at char "++ show (tokenColumn $1) ++" should be used with STRING INT ")}
+     | NEQ STRING STRING                   { errorWithoutStackTrace ("[Parser Error] NEQ at char "++ show (tokenColumn $1) ++" should be used with STRING INT ")}
      
      | EQCOL INT INT                       { EqCol $2 $3 }
-     | EQCOL INT STRING                    { errorWithoutStackTrace ("[Parser Error] EQCOL at "++ show (tokenColumn $1) ++" should be used with INT INT ")}
-     | EQCOL STRING INT                    { errorWithoutStackTrace ("[Parser Error] EQCOL at "++ show (tokenColumn $1) ++" should be used with INT INT ")}
-     | EQCOL STRING STRING                 { errorWithoutStackTrace ("[Parser Error] EQCOL at "++ show (tokenColumn $1) ++" should be used with INT INT ")}
+     | EQCOL INT STRING                    { errorWithoutStackTrace ("[Parser Error] EQCOL at char "++ show (tokenColumn $1) ++" should be used with INT INT ")}
+     | EQCOL STRING INT                    { errorWithoutStackTrace ("[Parser Error] EQCOL at char "++ show (tokenColumn $1) ++" should be used with INT INT ")}
+     | EQCOL STRING STRING                 { errorWithoutStackTrace ("[Parser Error] EQCOL at char "++ show (tokenColumn $1) ++" should be used with INT INT ")}
 
      | NEQCOL INT INT                      { NeqCol $2 $3 }
-     | NEQCOL INT STRING                   { errorWithoutStackTrace ("[Parser Error] NEQCOL at "++ show (tokenColumn $1) ++" should be used with INT INT ")}
-     | NEQCOL STRING INT                   { errorWithoutStackTrace ("[Parser Error] NEQCOL at "++ show (tokenColumn $1) ++" should be used with INT INT ")}
-     | NEQCOL STRING STRING                { errorWithoutStackTrace ("[Parser Error] NEQCOL at "++ show (tokenColumn $1) ++" should be used with INT INT ")}
+     | NEQCOL INT STRING                   { errorWithoutStackTrace ("[Parser Error] NEQCOL at char "++ show (tokenColumn $1) ++" should be used with INT INT ")}
+     | NEQCOL STRING INT                   { errorWithoutStackTrace ("[Parser Error] NEQCOL at char "++ show (tokenColumn $1) ++" should be used with INT INT ")}
+     | NEQCOL STRING STRING                { errorWithoutStackTrace ("[Parser Error] NEQCOL at char "++ show (tokenColumn $1) ++" should be used with INT INT ")}
 
      | AND '(' Pred ')' '(' Pred ')'       { And $3 $6 }
-     | AND '(' Pred ')'                    { errorWithoutStackTrace ("[Parser Error] AND at "++ show (tokenColumn $1) ++" needs two predicates ")}
+     | AND '(' Pred ')'                    { errorWithoutStackTrace ("[Parser Error] AND at char "++ show (tokenColumn $1) ++" needs two predicates ")}
      
      | OR '(' Pred ')' '(' Pred ')'        { Or $3 $6 }
-     | OR '(' Pred ')'                     { errorWithoutStackTrace ("[Parser Error] OR at "++ show (tokenColumn $1) ++" needs two predicates ")}
+     | OR '(' Pred ')'                     { errorWithoutStackTrace ("[Parser Error] OR at char "++ show (tokenColumn $1) ++" needs two predicates ")}
      
      | NOT '(' Pred ')'                    { Not $3 }
-     | NOT                                 {errorWithoutStackTrace ("[Parser Error] NOT at "++ show (tokenColumn $1) ++" needs a predicate ")}
+     | NOT                                 {errorWithoutStackTrace ("[Parser Error] NOT at char "++ show (tokenColumn $1) ++" needs a predicate ")}
      | '(' Pred ')'                        { $2 }
 
 

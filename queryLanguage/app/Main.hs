@@ -19,18 +19,18 @@ main = do
   args <- getArgs
   case args of
     [] -> do
-      putStrLn "Error: No arguments provided."
+      putStr "[Input Error] No arguments provided."
       return ()
     (x:_) -> do
         if isFile x then do
           content <- readFile x
           let linesOfFile = lines content
           case safeHead linesOfFile of 
-            Nothing -> putStrLn "Error: Empty file."
+            Nothing -> putStr ("[Input Error] " ++ show x ++ " is empty")
             Just line -> do
               run line
         else do
-          putStrLn "Error: Invalid argument. Please provide a .cql file."
+          putStr ("[Input Error] Invalid argument: " ++ show x ++ " Please provide a .cql file.")
 
 safeHead :: [a] -> Maybe a
 safeHead [] = Nothing
