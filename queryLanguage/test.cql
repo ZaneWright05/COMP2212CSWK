@@ -1,1 +1,1 @@
-SELECT (NOT (EQL '' 7) ) (LOAD A.csv)
+SELECT (NOT (EQL '' 7) ) (LOAD "A.csv")

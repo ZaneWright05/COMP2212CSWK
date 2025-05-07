@@ -109,8 +109,6 @@ cartProd :: CSV -> CSV -> CSV
 cartProd (a, aLen)  (b, bLen) = (cartProd' a b, aLen + bLen)
     where
         cartProd' [] _ = []
-        cartProd' ([""]:xs) ys = cartProd' xs ys
-        cartProd' xs ([""]:ys) = cartProd' xs ys
         cartProd' (x:xs) ys = map (x ++) ys ++ cartProd' xs ys
 
 proj :: [PROJVAL] -> CSV -> CSV
